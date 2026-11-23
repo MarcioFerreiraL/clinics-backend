@@ -167,6 +167,15 @@ public class UserService {
         users.save(user);
     }
 
+    /** Troca a senha sem exigir a atual (fluxo de recuperação, já validado por código). */
+    @Transactional
+    public void resetPassword(UUID id, String next) {
+        validatePassword(next);
+        User user = find(id);
+        user.changePassword(passwords.encode(next), clock.instant());
+        users.save(user);
+    }
+
     // ---- regras de formato ----
 
     /** Celular com DDD, guardado com DDI 55: {@code (81) 99876-5432} vira {@code 5581998765432}. */

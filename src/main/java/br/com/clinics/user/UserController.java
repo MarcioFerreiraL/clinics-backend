@@ -32,9 +32,11 @@ import static br.com.clinics.common.SecurityConfig.userId;
 public class UserController {
 
     private final UserService users;
+    private final PasswordResetService passwordReset;
 
-    public UserController(UserService users) {
+    public UserController(UserService users, PasswordResetService passwordReset) {
         this.users = users;
+        this.passwordReset = passwordReset;
     }
 
     @PostMapping("/api/v1/auth/register")
@@ -50,6 +52,20 @@ public class UserController {
     @Operation(summary = "Entra com telefone e senha")
     AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authResponse(users.login(request.phone(), request.password()));
+    }
+
+    @PostMapping("/api/v1/auth/forgot-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Pede um código para redefinir a senha (resposta igual exista ou não a conta)")
+    void forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordReset.request(request.phone());
+    }
+
+    @PostMapping("/api/v1/auth/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Redefine a senha com o código recebido")
+    void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordReset.reset(request.code(), request.newPassword());
     }
 
     @GetMapping("/api/v1/me")
@@ -107,6 +123,14 @@ public class UserController {
             @NotBlank(message = "Informe seu nome completo.") @Size(max = 120, message = "Nome muito longo.") String fullName,
             @Size(max = 255, message = "E-mail muito longo.") String email,
             LocalDate birthDate) {
+    }
+
+    record ForgotPasswordRequest(@NotBlank(message = "Informe seu celular.") String phone) {
+    }
+
+    record ResetPasswordRequest(
+            @NotBlank(message = "Informe o código.") String code,
+            @NotBlank(message = "Informe a nova senha.") String newPassword) {
     }
 
     record ChangePasswordRequest(
