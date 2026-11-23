@@ -25,16 +25,13 @@ Cada regra tem um identificador estável (`RN`) para ser citado em código, test
 | RN12 | Só ofertas com `available = true` aparecem na busca. | Consulta |
 | RN13 | Toda criação de oferta e toda mudança de preço grava uma linha em `price_history`. | Aplicação |
 | RN14 | O **preço médio local** de um exame é a média aritmética dos preços das ofertas disponíveis daquele tipo. | Consulta |
-| RN15 | A **economia** de uma oferta é `max(0, média − preço)`. O selo "Melhor preço" vai para a oferta de menor preço (em empate, para todas as empatadas). | Domínio |
 | RN16 | A busca por texto ignora maiúsculas e acentos e procura no título do tipo de exame. | Consulta (`unaccent`) |
 
 ## Busca, ordenação e localização
 
 | ID | Regra | Onde |
 |---|---|---|
-| RN17 | Ordenações aceitas: `price` (padrão), `rating`, `name` e `distance`. Empates desempatam por nome. | Aplicação |
-| RN18 | A ordenação `distance` exige `lat` e `lng` válidos (−90..90 e −180..180). | Aplicação |
-| RN19 | A distância é a de **círculo máximo** (fórmula de Haversine), em km com uma casa decimal. | Domínio |
+| RN17 | Ordenações aceitas: `price` (padrão), `rating` e `name`. Empates desempatam por nome. | Aplicação |
 | RN20 | A localização do paciente não é persistida. Ela só existe durante a requisição. | Aplicação (LGPD) |
 | RN21 | Toda listagem é paginada: `size` padrão 20 e máximo 50. | Aplicação |
 | RN22 | Uma clínica está **aberta agora** se o horário atual (fuso `America/Recife`) cai dentro de um intervalo do dia da semana corrente em `clinic_operating_hours`. | Domínio |
@@ -43,15 +40,15 @@ Cada regra tem um identificador estável (`RN`) para ser citado em código, test
 
 | ID | Regra | Onde |
 |---|---|---|
-| RN23 | O paciente favorita um **tipo de exame**, não uma oferta. O alerta de preço considera o menor preço entre as clínicas. A operação é idempotente. | Aplicação + PK composta |
-| RN24 | Só usuários autenticados favoritam, avaliam ou veem a economia. | Segurança |
+| RN23 | O paciente favorita um **tipo de exame**, não uma oferta. A operação é idempotente. | Aplicação + PK composta |
+| RN24 | Só usuários autenticados favoritam e avaliam. | Segurança |
 | RN25 | Cada paciente tem **uma** avaliação por clínica. Reavaliar substitui a anterior. | `UNIQUE (user_id, clinic_id)` |
 | RN26 | A nota é um inteiro de 1 a 5. O comentário tem até 1000 caracteres. | Bean Validation + `CHECK` |
 | RN27 | Ao salvar uma avaliação, `clinics.rating` (média com 1 casa) e `clinics.review_count` são recalculados na mesma transação. | Aplicação |
 | RN28 | O link do WhatsApp é `https://wa.me/{número}?text={mensagem}`. O número vem só com dígitos e a mensagem é codificada em URL. Texto sugerido: `Olá! Vi o exame {título} por R$ {preço} no Clinics e gostaria de agendar.` | Domínio |
-| RN29 | Cada toque em "Chamar no WhatsApp" grava um evento de contato com o preço do momento e a economia estimada. O usuário pode ser nulo (visitante). | Aplicação |
-| RN30 | **Exames em alta** = tipos de exame com mais contatos nos últimos 7 dias, até 5 itens. Sem dados suficientes, completa com os de menor preço médio. | Consulta |
-| RN31 | O **total economizado** do paciente é a soma de `estimated_savings` dos seus contatos. | Consulta |
+| RN29 | Cada toque em "Chamar no WhatsApp" conta um clique em `contact_events` (preço do momento, economia sempre 0). O usuário pode ser nulo (visitante). | Aplicação |
+| RN30 | ~~Exames em alta~~ (removido). | — |
+| RN31 | ~~Total economizado~~ (removido). | — |
 
 ## Perfil e privacidade
 
@@ -63,7 +60,7 @@ Cada regra tem um identificador estável (`RN`) para ser citado em código, test
 | RN35 | O usuário só acessa e altera os **próprios** dados. O id vem do token, nunca do corpo ou da URL (previne IDOR). | Segurança |
 | RN36 | Dados sensíveis (hash de senha, token) nunca aparecem em respostas ou logs. | Aplicação |
 | RN37 | O cadastro exige CPF, e-mail e data de nascimento. O CPF é normalizado para 11 dígitos, tem os dígitos verificadores validados, é **único** e não é editável pelo perfil. Aparece formatado só no `GET /me`. | Domínio + índice único parcial |
-| RN38 | A busca aceita filtros combináveis: bairro, faixa de preço, nota mínima da clínica e somente melhor preço. Média e menor preço continuam calculados sobre todas as ofertas do tipo (RN14). A lista de bairros vem das clínicas cadastradas. | Aplicação |
+| RN38 | A busca aceita filtros combináveis: bairro, faixa de preço e nota mínima da clínica. Média e menor preço continuam calculados sobre todas as ofertas do tipo (RN14). A lista de bairros vem das clínicas cadastradas. | Aplicação |
 | RN39 | A busca entende nomes populares: cada tipo de exame tem apelidos (`exam_type_aliases`), como "colesterol" para Lipidograma ou "esteira" para Teste Ergométrico. O texto casa com o nome clínico ou com um apelido, ignorando caixa e acentos, e também quando o apelido aparece dentro de uma frase maior. | Consulta |
 
 ## Controle de acesso (RBAC)
@@ -80,3 +77,14 @@ Cada regra tem um identificador estável (`RN`) para ser citado em código, test
 - Recuperação de senha com código de 6 dígitos válido por 15 minutos e uso único.
 - Histórico de buscas guarda no máximo as últimas 20 por paciente.
 - A exclusão de conta anonimiza avaliações e contatos em vez de apagá-los.
+
+## Regras da Entrega 3
+
+| ID | Regra | Onde é garantida |
+|---|---|---|
+| RN40 | O cadastro só é aceito com `accepted_terms = true`; o aceite grava tipo, versão (`1.0`) e data em `consents`. | Aplicação |
+| RN41 | O código de recuperação tem 6 dígitos, vale 30 minutos e só pode ser usado uma vez; o banco guarda só o hash. | Aplicação + `password_reset_tokens` |
+| RN42 | O pedido de recuperação responde igual exista ou não a conta, para não revelar quem tem cadastro. | Aplicação |
+| RN43 | A exclusão de conta exige a senha e só vale para pacientes; apaga favoritos, avaliações e consentimentos. | Aplicação + `ON DELETE CASCADE` |
+| RN44 | Toda exportação ou exclusão de dados é registrada em `data_requests`; na exclusão o vínculo com a conta vira nulo. | `ON DELETE SET NULL` |
+| RN45 | O histórico de preço devolve no máximo as 10 últimas mudanças da oferta, da mais recente para a mais antiga. | Consulta |

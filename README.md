@@ -31,9 +31,10 @@ Um pacote por funcionalidade, cada um com um **controller** (rotas, validação 
 
 | Pacote | Responsabilidade |
 |---|---|
-| `user` | Cadastro, login, perfil, foto e senha |
-| `catalog` | Busca e comparação de preços, detalhes, contato pelo WhatsApp, em alta, clínicas e bairros |
-| `engagement` | Favoritos, economia e avaliações |
+| `user` | Cadastro (com aceite LGPD), login, perfil, foto, senha, recuperar senha, exportar dados e excluir conta |
+| `catalog` | Busca e comparação de preços, detalhes, histórico de preço, link do WhatsApp, clínicas e bairros |
+| `engagement` | Favoritos e avaliações |
+| `access` | RBAC: cargos, permissões, contas internas e auditoria |
 | `clinicadmin` | Painel do gestor da clínica |
 | `common` | Erros (RFC 9457), JWT e regras de acesso, paginação, site/PWA, avatares e Swagger |
 
@@ -83,25 +84,28 @@ Base: `/api/v1`. Acesso: 🌐 público, 🔓 token opcional, 🔒 exige token. E
 
 | UC | Caso de uso | Endpoint | Acesso |
 |---|---|---|---|
-| UC01 | Cadastrar conta | `POST /auth/register` | 🌐 |
+| UC01 | Cadastrar conta (aceite dos termos LGPD) | `POST /auth/register` | 🌐 |
 | UC02 | Autenticar | `POST /auth/login` | 🌐 |
 | UC03 | Buscar e comparar exames | `GET /exams/search` | 🌐 |
 | UC04 | Ver detalhes do exame | `GET /exams/{id}` | 🌐 |
 | UC05 | Ver perfil da clínica | `GET /clinics/{id}` | 🌐 |
-| UC06 | Ver exames em alta | `GET /exam-types/trending` | 🌐 |
-| UC07 | Contatar por WhatsApp | `POST /exams/{id}/contacts` | 🔓 |
-| UC08 | Ver economia | `GET /me/savings` | 🔒 |
+| UC07 | Contatar por WhatsApp (conta o clique) | `POST /exams/{id}/contacts` | 🔓 |
+| UC08 | Ver histórico de preço | `GET /exams/{id}/price-history` | 🌐 |
 | UC09 | Favoritar exames | `GET /me/favorites`, `PUT` e `DELETE /me/favorites/{examTypeId}` | 🔒 |
 | UC10 | Avaliar clínica | `GET /clinics/{id}/reviews`, `PUT` e `GET /clinics/{id}/reviews/me` | 🌐 / 🔒 |
 | UC11 | Gerenciar perfil | `GET` e `PUT /me`, `PUT /me/avatar` | 🔒 |
 | UC12 | Alterar senha | `PUT /me/password` | 🔒 |
+| UC14 | Recuperar senha | `POST /auth/forgot-password`, `POST /auth/reset-password` | 🌐 |
+| UC15 | Exportar meus dados (LGPD) | `GET /me/data` | 🔒 |
+| UC16 | Excluir conta (LGPD) | `DELETE /me` | 🔒 |
+| UC18 | Cargos e permissões (RBAC) | `GET /me/access`, `GET/PUT /admin/...` | 🔒 |
 | — | Painel da clínica | `GET /clinic/me/dashboard` | 🔒 gerente |
 | — | Gerenciar exames | `GET/POST /clinic/me/exams`, `PUT/DELETE /clinic/me/exams/{id}` | 🔒 gerente |
 | — | Catálogo de exames | `GET /clinic/me/exam-catalog` | 🔒 gerente |
 
 ## Banco de dados
 
-Onze tabelas de domínio, versionadas em `src/main/resources/db/migration`: `users`, `clinics`, `clinic_operating_hours`, `exam_types`, `exam_type_aliases`, `exams`, `favorites`, `reviews`, `price_history`, `contact_events` e `exam_view_events`. O diagrama entidade-relacionamento, o dicionário de dados e as decisões de modelagem estão em [`docs/05-modelo-de-dados.md`](docs/05-modelo-de-dados.md).
+Catorze tabelas de domínio, versionadas em `src/main/resources/db/migration`: `users`, `clinics`, `clinic_operating_hours`, `exam_types`, `exam_type_aliases`, `exams`, `favorites`, `reviews`, `price_history`, `contact_events`, `exam_view_events`, `password_reset_tokens`, `consents` e `data_requests`. O diagrama entidade-relacionamento, o dicionário de dados e as decisões de modelagem estão em [`docs/05-modelo-de-dados.md`](docs/05-modelo-de-dados.md).
 
 ```mermaid
 erDiagram
@@ -125,7 +129,7 @@ erDiagram
 |---|---|
 | [`01-requisitos.md`](docs/01-requisitos.md) | Requisitos funcionais e não funcionais |
 | [`02-historias-de-usuario.md`](docs/02-historias-de-usuario.md) | Histórias de usuário com critérios de aceite |
-| [`03-regras-de-negocio.md`](docs/03-regras-de-negocio.md) | Regras de negócio numeradas (RN01 a RN36) |
+| [`03-regras-de-negocio.md`](docs/03-regras-de-negocio.md) | Regras de negócio numeradas (RN01 a RN45) |
 | [`04-casos-de-uso.md`](docs/04-casos-de-uso.md) | Diagrama e especificação dos casos de uso |
 | [`05-modelo-de-dados.md`](docs/05-modelo-de-dados.md) | MER, dicionário de dados e migrações |
 | [`06-arquitetura-e-classes.md`](docs/06-arquitetura-e-classes.md) | Arquitetura em camadas e diagramas de classes |
@@ -146,3 +150,9 @@ erDiagram
 **Gestão da clínica:** painel com contagens dos últimos 30 dias e cadastro/edição/desativação de ofertas estão implementados para contas `CLINIC_MANAGER`. A conta deve ser vinculada manualmente a uma clínica por `clinics.owner_user_id`; o cadastro público continua criando apenas pacientes.
 
 **Evoluções planejadas:** recuperar senha, histórico de buscas, consentimento LGPD, exportar e excluir dados e refresh token.
+
+## Observações para a avaliação
+
+- **Recuperar senha:** ainda não há envio por SMS ou e-mail. O código de 6 dígitos aparece no **log do servidor** (uso de demonstração e desenvolvimento).
+- **LGPD:** o cadastro exige o aceite dos termos (tabela `consents`); o titular exporta os dados (`GET /me/data`) e exclui a conta (`DELETE /me`); cada pedido fica em `data_requests`.
+- **Removido nesta entrega:** economia, selo "Melhor preço", distância, exames em alta e contato com economia congelada. O clique no WhatsApp continua contado, só para o painel da clínica.

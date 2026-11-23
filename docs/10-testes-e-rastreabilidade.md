@@ -6,7 +6,7 @@ Os testes nascem dos documentos: cada requisito (RF/RNF), regra de negócio (RN)
 
 | Camada | Onde | O que verifica | Roda |
 |---|---|---|---|
-| Regras com limites exatos | `catalog/CatalogRulesTest` | Horário de funcionamento (RN22), economia e melhor preço (RN15), distância (RN19) | CI |
+| Regras com limites exatos | `catalog/CatalogRulesTest` | Horário de funcionamento (RN22) | CI |
 | Integração por endpoint | `*IntegrationTest` | Cada caso de uso pela API, com PostgreSQL real (Testcontainers) | CI |
 | **Modelo de dados (MER)** | `rules/DataModelIntegrationTest` | Tabelas, tipos, `UNIQUE`, `CHECK`, FKs e `ON DELETE` do `05-modelo-de-dados.md` | CI |
 | **Consistência do seed** | `rules/SeedDataConsistencyIntegrationTest` | Os dados de demonstração respeitam as regras (WhatsApp só com dígitos, nota = média das avaliações, histórico de preço, apelidos…) | CI |
@@ -26,14 +26,17 @@ Os testes de integração que gravam dados rodam em transação desfeita no fim 
 | RF01 cadastro | `PatientJourney` (passo 1), `AuthIntegrationTest` |
 | RF02 login/JWT | `PatientJourney` (passo 2), `BusinessRules` RN06/RN07 |
 | RF03 busca, filtro e ordenação | `SearchExamsIntegrationTest`, `BusinessRules` RN17/RN19/RN38 |
-| RF04 média e economia | `SearchExamsIntegrationTest`, `BusinessRules` RN15 |
+| RF04 preço médio | `SearchExamsIntegrationTest` |
 | RF05 detalhes da oferta | `ExamAndClinicDetailsIntegrationTest`, `PatientJourney` |
 | RF06 perfil da clínica | `ExamAndClinicDetailsIntegrationTest`, `PatientJourney` |
-| RF07 em alta | `ContactAndTrendingIntegrationTest`, `BusinessRules` RN30 |
+| RF07 em alta | removido |
 | RF08 favoritos | `FavoritesIntegrationTest`, `PatientJourney`, `BusinessRules` RN35 |
 | RF09 avaliações | `ReviewsIntegrationTest`, `PatientJourney` (inclui RN25 e RN27) |
-| RF10 contato WhatsApp | `ContactAndTrendingIntegrationTest`, `PatientJourney`, RN28 |
-| RF11 total economizado | `SavingsIntegrationTest`, `PatientJourney` |
+| RF10 contato WhatsApp | `ContactLinkIntegrationTest`, `PatientJourney`, RN28 |
+| RF11 total economizado | removido |
+| RF18 recuperar senha | `PasswordResetIntegrationTest` |
+| RF20 LGPD (aceite, exportar, excluir) | `AuthIntegrationTest`, `AccountDataIntegrationTest` |
+| RF24 histórico de preço | `PriceHistoryIntegrationTest` |
 | RF12 perfil, senha e foto | `ProfileIntegrationTest`, `PatientJourney` |
 | RF13 histórico de preço | `SeedDataConsistency` (RN13), `DataModel` |
 | RF14–RF17 (app) | Dispositivo: testados no app (`flutter test`) e manualmente |
@@ -65,17 +68,21 @@ Os testes de integração que gravam dados rodam em transação desfeita no fim 
 | RN09–RN11 oferta, categoria, preço | `DataModel` |
 | RN12 só ofertas disponíveis | `BusinessRules` |
 | RN13 histórico de preço | `SeedDataConsistency`, `DataModel` |
-| RN14/RN15 média, economia, melhor preço | `CatalogRulesTest`, `SearchExams`, `BusinessRules` |
+| RN14 média | `SearchExams`, `BusinessRules` |
 | RN16/RN39 busca sem acento e por apelido | `SearchExamsIntegrationTest` |
-| RN17–RN19 ordenação e distância | `CatalogRulesTest`, `SearchExams`, `BusinessRules` |
+| RN17 ordenação | `SearchExams`, `BusinessRules` |
 | RN20 localização não persiste | `DataModel`, `BusinessRules` |
 | RN21 paginação | `SearchExams`, `BusinessRules` |
 | RN22 aberta agora | `CatalogRulesTest`, `DataModel` (horários) |
 | RN23 favorito idempotente | `FavoritesIntegrationTest`, `DataModel` |
 | RN24 só autenticados | `BusinessRules` |
 | RN25–RN27 avaliação | `ReviewsIntegrationTest`, `DataModel`, `PatientJourney`, `SeedDataConsistency` |
-| RN28 link do WhatsApp | `PatientJourney`, `ContactAndTrending` |
-| RN29–RN31 contato, em alta, economia | `ContactAndTrending`, `SavingsIntegrationTest`, `DataModel` |
+| RN28 link do WhatsApp | `PatientJourney`, `ContactLink` |
+| RN29 clique contado | `ContactLink`, `ClinicManagement`, `DataModel` |
+| RN40 aceite dos termos | `AuthIntegrationTest` |
+| RN41–RN42 recuperar senha | `PasswordResetIntegrationTest` |
+| RN43–RN44 excluir e exportar dados | `AccountDataIntegrationTest` |
+| RN45 histórico de preço | `PriceHistoryIntegrationTest` |
 | RN32–RN34 perfil e foto | `ProfileIntegrationTest` |
 | RN35 isolamento por usuário | `BusinessRules` |
 | RN36 sem dados sensíveis | `BusinessRules` |

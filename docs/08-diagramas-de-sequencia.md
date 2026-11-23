@@ -83,19 +83,18 @@ sequenceDiagram
     participant S as CatalogService
     participant DB as Repositórios / PostgreSQL
 
-    P->>C: GET /exams/search?query&category&sort_by&lat&lng&neighborhood&min_price&max_price&min_rating&best_price_only
+    P->>C: GET /exams/search?query&category&sort_by&neighborhood&min_price&max_price&min_rating
     C->>S: search(...)
-    S->>S: valida categoria, ordenação, lat/lng e faixas
-    Note over S: sort_by=distance sem lat e lng gera LOCATION_REQUIRED (400)
+    S->>S: valida categoria, ordenação e faixas
     S->>DB: SQL OFFERS + filtro de texto e apelidos (unaccent)
-    Note over DB: funções de janela calculam AVG e MIN por tipo de exame
-    DB-->>S: ofertas com average_price e min_price
-    S->>S: filtra por bairro, preço, nota e melhor preço
-    S->>S: calcula distância (Haversine), ordena e pagina (size ≤ 50)
-    C-->>P: 200 {total, data[{price, average_price, savings, best_price, distance_km}]}
+    Note over DB: função de janela calcula AVG por tipo de exame
+    DB-->>S: ofertas com average_price
+    S->>S: filtra por bairro, preço e nota
+    S->>S: ordena e pagina (size ≤ 50)
+    C-->>P: 200 {total, data[{price, average_price}]}
 ```
 
-## 4. Contato por WhatsApp e economia (UC07, UC08)
+## 4. Contato por WhatsApp e histórico de preço (UC07, UC08)
 
 ```mermaid
 sequenceDiagram
@@ -103,21 +102,41 @@ sequenceDiagram
     actor P as Paciente (app)
     participant C as CatalogController
     participant S as CatalogService
-    participant EC as EngagementController
-    participant ES as EngagementService
     participant DB as Repositórios / PostgreSQL
 
     P->>C: POST /exams/{id}/contacts (token opcional)
     C->>S: contact(examId, userId ou null)
     S->>DB: busca a oferta (EXAM_NOT_FOUND se não existe)
     S->>S: monta https://wa.me/55...?text=<mensagem codificada>
-    S->>DB: INSERT contact_events com preço e economia congelados
-    C-->>P: 201 {contact_id, whatsapp_url, estimated_savings}
+    S->>DB: INSERT contact_events (só conta o clique)
+    C-->>P: 200 {whatsapp_url}
     Note over P: O app abre o link com url_launcher
-    P->>EC: GET /me/savings
-    EC->>ES: savings(userId do JWT)
-    ES->>DB: SUM(estimated_savings), COUNT(*)
-    EC-->>P: 200 {total_savings, contacts_count}
+    P->>C: GET /exams/{id}/price-history
+    C->>DB: últimas 10 linhas de price_history da oferta
+    C-->>P: 200 [{price, recorded_at}]
+```
+
+## 4.1 Recuperar senha (UC14)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor P as Paciente (app)
+    participant C as UserController
+    participant R as PasswordResetService
+    participant DB as PostgreSQL
+
+    P->>C: POST /auth/forgot-password {phone}
+    C->>R: request(phone)
+    R->>DB: busca a conta pelo celular
+    R->>DB: INSERT password_reset_tokens (hash do código, validade 30 min)
+    Note over R: o código de 6 dígitos vai só para o log do servidor
+    C-->>P: 204 (igual exista ou não a conta)
+    P->>C: POST /auth/reset-password {code, new_password}
+    C->>R: reset(code, newPassword)
+    R->>DB: busca o hash; valida expiração e uso
+    R->>DB: troca a senha e marca o código como usado
+    C-->>P: 204
 ```
 
 ## 5. Avaliar clínica (UC10)

@@ -23,15 +23,14 @@ A versão interativa fica em `/swagger-ui.html` e o contrato em `/v3/api-docs`.
 
 | UC | Método e caminho | Acesso | Sucesso | Descrição |
 |---|---|---|---|---|
-| UC01 | `POST /auth/register` | 🌐 | 201 | Cadastra paciente e já devolve o token |
+| UC01 | `POST /auth/register` | 🌐 | 201 | Cadastra paciente (exige `accepted_terms: true`, LGPD) e já devolve o token |
 | UC02 | `POST /auth/login` | 🌐 | 200 | Autentica com telefone e senha |
 | UC03 | `GET /exams/search` | 🌐 | 200 | Busca e compara ofertas |
 | UC13 | `GET /neighborhoods` | 🌐 | 200 | Bairros com clínicas |
 | UC04 | `GET /exams/{id}` | 🌐 | 200 | Detalhes da oferta e da clínica |
 | UC05 | `GET /clinics/{id}` | 🌐 | 200 | Perfil público, horários e exames |
-| UC06 | `GET /exam-types/trending` | 🌐 | 200 | Exames em alta na semana |
-| UC07 | `POST /exams/{id}/contacts` | 🔓 | 201 | Registra contato e devolve o link do WhatsApp |
-| UC08 | `GET /me/savings` | 🔒 | 200 | Total economizado |
+| UC07 | `POST /exams/{id}/contacts` | 🔓 | 200 | Conta o clique e devolve o link do WhatsApp com a mensagem pronta |
+| UC08 | `GET /exams/{id}/price-history` | 🌐 | 200 | Últimas mudanças de preço da oferta |
 | UC09 | `GET /me/favorites` | 🔒 | 200 | Lista favoritos |
 | UC09 | `PUT /me/favorites/{examTypeId}` | 🔒 | 204 | Favorita (idempotente) |
 | UC09 | `DELETE /me/favorites/{examTypeId}` | 🔒 | 204 | Remove (idempotente) |
@@ -42,6 +41,10 @@ A versão interativa fica em `/swagger-ui.html` e o contrato em `/v3/api-docs`.
 | UC11 | `PUT /me` | 🔒 | 200 | Edita nome, e-mail e nascimento |
 | UC11 | `PUT /me/avatar` | 🔒 | 200 | Foto de perfil (multipart) |
 | UC12 | `PUT /me/password` | 🔒 | 204 | Troca a senha |
+| UC14 | `POST /auth/forgot-password` | 🌐 | 204 | Pede o código de redefinição (resposta igual exista ou não a conta) |
+| UC14 | `POST /auth/reset-password` | 🌐 | 204 | Redefine a senha com o código |
+| UC15 | `GET /me/data` | 🔒 | 200 | LGPD: exporta todos os dados do titular |
+| UC16 | `DELETE /me` | 🔒 | 204 | LGPD: exclui a conta (exige a senha; só paciente) |
 | — | `GET /clinic/me/dashboard` | 🔒 gerente | 200 | Indicadores dos últimos 30 dias |
 | — | `GET /clinic/me/exam-catalog` | 🔒 gerente | 200 | Tipos disponíveis para cadastro |
 | — | `GET /clinic/me/exams` | 🔒 gerente | 200 | Lista ofertas ativas e inativas |
@@ -88,16 +91,14 @@ O token tem as claims `sub` (id do usuário), `role`, `iat` e `exp`.
 |---|---|---|
 | `query` | texto | Nome clínico ou popular ("colesterol", "esteira", "chapa do braço"); ignora caixa e acentos; `%` e `_` são texto literal |
 | `category` | texto | `Sangue`, `Raio-X`, `Consultas`, `Cardio` ou `Ultrassom` |
-| `sort_by` | texto | `price` (padrão), `rating`, `name` ou `distance` |
-| `lat`, `lng` | decimal | Obrigatórios com `sort_by=distance`; sempre juntos. Não são armazenados (RN20) |
+| `sort_by` | texto | `price` (padrão), `rating` ou `name` |
 | `neighborhood` | texto | Bairro da clínica; ignora caixa e acentos |
 | `min_price`, `max_price` | decimal | Faixa de preço em reais |
 | `min_rating` | decimal | Nota mínima da clínica (0 a 5) |
-| `best_price_only` | booleano | Só as ofertas de menor preço de cada exame |
 | `page`, `size` | inteiro | Paginação |
 
 ```json
-// GET /exams/search?query=ultrassom abdominal&sort_by=distance&lat=-7.8335&lng=-35.7530&size=2
+// GET /exams/search?query=ultrassom abdominal&sort_by=price&size=2
 {
   "total": 5, "page": 0, "size": 2, "total_pages": 3,
   "data": [
@@ -108,9 +109,6 @@ O token tem as claims `sub` (id do usuário), `role`, `iat` e `exp`.
                   "rating": 4.8, "is_verified": true, "whatsapp_number": "5581999999999", "logo_url": "https://..." },
       "price": 90.0,
       "average_price": 118.0,
-      "savings": 28.0,
-      "best_price": true,
-      "distance_km": 0.0,
       "preparation": "Jejum 8h • Laudo em 24h",
       "payment_methods": "Pix à vista ou até 3x no cartão"
     },
@@ -118,11 +116,9 @@ O token tem as claims `sub` (id do usuário), `role`, `iat` e `exp`.
   ]
 }
 ```
-- `average_price` é a média de todas as ofertas disponíveis do mesmo exame (RN14); `savings = max(0, média − preço)` (RN15).
-- `best_price` marca a oferta de menor preço.
-- `distance_km` só aparece quando `lat` e `lng` são informados e a clínica tem coordenadas.
+- `average_price` é a média de todas as ofertas disponíveis do mesmo exame (RN14).
 
-Erros: `INVALID_CATEGORY`, `INVALID_SORT`, `INVALID_PRICE_RANGE`, `INVALID_MIN_RATING`, `LOCATION_REQUIRED`, `LOCATION_INCOMPLETE`, `INVALID_COORDINATES`.
+Erros: `INVALID_CATEGORY`, `INVALID_SORT`, `INVALID_PRICE_RANGE`, `INVALID_MIN_RATING`.
 
 ### UC13 · `GET /neighborhoods`
 ```json
@@ -130,13 +126,13 @@ Erros: `INVALID_CATEGORY`, `INVALID_SORT`, `INVALID_PRICE_RANGE`, `INVALID_MIN_R
 ```
 Alimenta o seletor de bairro do app. Ordem alfabética, sem acento.
 
-### UC04 · `GET /exams/{id}` (aceita `lat` e `lng` opcionais)
+### UC04 · `GET /exams/{id}`
 ```json
 {
   "id": "cf5956f8-...",
   "exam_type": { "id": "e2efd2c4-...", "name": "Ultrassom Abdominal Total", "category": "Ultrassom",
                  "description": "Ultrassom com Doppler para avaliação de fígado, vesícula, rins..." },
-  "price": 90.0, "average_price": 118.0, "savings": 28.0, "best_price": true,
+  "price": 90.0, "average_price": 118.0,
   "preparation": "Jejum 8h • Laudo em 24h",
   "payment_methods": "Pix à vista ou até 3x no cartão",
   "clinic": {
@@ -152,34 +148,23 @@ Alimenta o seletor de bairro do app. Ordem alfabética, sem acento.
 `day_of_week` segue a ISO: 1 = segunda, 7 = domingo. `open_now` é calculado no servidor (RN22). Oferta inexistente ou indisponível: `EXAM_NOT_FOUND` (404).
 
 ### UC05 · `GET /clinics/{id}`
-Devolve os dados da clínica, `open_now`, `operating_hours`, `exams_count` e a lista `exams` (cada item com `id`, `exam_type`, `price`, `best_price`, `preparation`, `payment_methods`), ordenada pelo nome do exame. Erro: `CLINIC_NOT_FOUND`.
-
-### UC06 · `GET /exam-types/trending`
-```json
-[
-  { "id": "e2efd2c4-...", "name": "Ultrassom Abdominal Total", "slug": "ultrassom-abdominal-total",
-    "category": "Ultrassom", "min_price": 90.0, "offers_count": 5, "recent_contacts": 25 },
-  ...
-]
-```
-Até 5 itens, ordenados pelos contatos dos últimos 7 dias; empates desempatam pelo menor preço médio (RN30). `min_price` é o "a partir de".
+Devolve os dados da clínica, `open_now`, `operating_hours`, `exams_count` e a lista `exams` (cada item com `id`, `exam_type`, `price`, `preparation`, `payment_methods`), ordenada pelo nome do exame. Erro: `CLINIC_NOT_FOUND`.
 
 ### UC07 · `POST /exams/{id}/contacts`
-Sem corpo. O token é opcional: com token, o contato fica ligado ao paciente e conta para a economia. Um token inválido continua resultando em 401.
+Sem corpo. O token é opcional (com ele o clique fica ligado ao paciente); um token inválido continua resultando em 401. Grava só a contagem do clique em `contact_events` (com `estimated_savings` = 0), que alimenta o painel da clínica.
 ```json
-// 201
+// 200
 {
-  "contact_id": "5edae4b1-3426-482e-9a16-ae4432a87ddb",
-  "whatsapp_url": "https://wa.me/5581999999999?text=Ol%C3%A1%21%20Vi%20o%20exame%20Ultrassom%20Abdominal%20Total%20por%20R%24%2090%2C00%20no%20Clinics%20e%20gostaria%20de%20agendar.",
-  "estimated_savings": 28.0
+  "whatsapp_url": "https://wa.me/5581999999999?text=Ol%C3%A1%21%20Vi%20o%20exame%20Ultrassom%20Abdominal%20Total%20por%20R%24%2090%2C00%20no%20Clinics%20e%20gostaria%20de%20agendar."
 }
 ```
+Erros: `EXAM_NOT_FOUND`, `CLINIC_WITHOUT_WHATSAPP`.
 
-### UC08 · `GET /me/savings`
+### UC08 · `GET /exams/{id}/price-history`
 ```json
-{ "total_savings": 28.00, "contacts_count": 1 }
+[ { "price": 90.0, "recorded_at": "2026-11-20T12:00:00Z" }, { "price": 85.0, "recorded_at": "2026-10-21T12:00:00Z" } ]
 ```
-A economia de cada contato fica congelada no momento do contato (RN31).
+Até 10 itens, do mais recente para o mais antigo. O app mostra uma lista simples com a seta de subida ou descida. Oferta inexistente: `EXAM_NOT_FOUND`.
 
 ### UC09 · Favoritos
 `PUT` e `DELETE /me/favorites/{examTypeId}` respondem 204 mesmo se repetidos. O id é o do **tipo de exame** (`exam_type.id`), não o da oferta (RN23). Tipo inexistente: `EXAM_TYPE_NOT_FOUND`.
@@ -189,10 +174,25 @@ A economia de cada contato fica congelada no momento do contato (RN31).
   "total": 1, "page": 0, "size": 20, "total_pages": 1,
   "data": [ { "exam_type_id": "e2efd2c4-...", "name": "Ultrassom Abdominal Total",
               "slug": "ultrassom-abdominal-total", "category": "Ultrassom",
-              "min_price": 90.0, "offers_count": 5, "favorited_at": "2026-10-13T01:57:45Z" } ]
+              "favorited_at": "2026-10-13T01:57:45Z" } ]
 }
 ```
-Do mais recente para o mais antigo. O app compara `min_price` com o valor guardado localmente para disparar o alerta de queda de preço.
+Do mais recente para o mais antigo. A lista não traz preço.
+
+### UC14 · Recuperar senha
+```json
+// POST /auth/forgot-password  → 204 (sempre, exista ou não a conta)
+{ "phone": "(81) 99876-5432" }
+// POST /auth/reset-password   → 204
+{ "code": "123456", "new_password": "NovaSenha99" }
+```
+O código tem 6 dígitos, vale 30 minutos e só pode ser usado uma vez; o banco guarda apenas o hash. **Ainda não há envio por SMS ou e-mail: o código aparece só no log do servidor** (uso de demonstração). Erro: `INVALID_RESET_CODE` (400).
+
+### UC15 · `GET /me/data` (LGPD)
+Devolve `profile`, `consents`, `favorites`, `reviews` e `contacts` do titular, sem o hash da senha. Cada pedido fica registrado em `data_requests`.
+
+### UC16 · `DELETE /me` (LGPD)
+Corpo `{ "password": "..." }`. Apaga a conta, os favoritos, as avaliações e os consentimentos; os contatos antigos ficam sem nome. Só contas de paciente. Erros: `INVALID_CURRENT_PASSWORD`, `ACCOUNT_NOT_DELETABLE`. O pedido fica registrado em `data_requests`, sem apontar para a conta apagada.
 
 ### UC10 · Avaliações
 ```json

@@ -59,26 +59,17 @@ Cenário: Nada encontrado
 ```
 
 ### HU04 · Comparar preços entre clínicas
-Como **visitante**, quero ver as clínicas que oferecem o mesmo exame ordenadas por preço, distância ou nota, para escolher a melhor opção. *(RF03, RF04, RF14 · UC03)*
+Como **visitante**, quero ver as clínicas que oferecem o mesmo exame ordenadas por preço ou nota, para escolher a melhor opção. *(RF03, RF04 · UC03)*
 
 ```gherkin
 Cenário: Menor preço primeiro
   Dado que 4 clínicas oferecem "Ultrassom Abdominal Total"
   Quando ordeno por preço
-  Então a oferta mais barata aparece primeiro com o selo "Melhor preço"
+  Então a oferta mais barata aparece primeiro
 
-Cenário: Economia sobre a média
+Cenário: Preço médio local
   Quando a lista é exibida
-  Então cada oferta informa a diferença para o preço médio local
-
-Cenário: Ordenar por distância
-  Dado que informo minha latitude e longitude
-  Quando ordeno por distância
-  Então cada oferta traz a distância em km e a lista vem do mais perto para o mais longe
-
-Cenário: Ordenar por distância sem localização
-  Quando ordeno por distância sem informar latitude e longitude
-  Então recebo erro 400
+  Então cada oferta traz o preço médio do exame entre as clínicas
 ```
 
 ### HU05 · Ver detalhes do exame
@@ -104,40 +95,16 @@ Cenário: Perfil público
   Então vejo nome, endereço, horários, nota média, número de avaliações e quantidade de exames
 ```
 
-### HU07 · Ver o que está em alta
-Como **visitante**, quero ver os exames mais procurados da semana, para ter referência do que as pessoas buscam. *(RF07 · UC06)*
-
-```gherkin
-Cenário: Ranking semanal
-  Quando abro a tela inicial
-  Então vejo até 5 exames ordenados pelo número de contatos nos últimos 7 dias
-  E cada um mostra o menor preço ("a partir de")
-```
-
-## Épico C · Contato e economia
+## Épico C · Contato
 
 ### HU08 · Chamar a clínica no WhatsApp
 Como **visitante**, quero falar com a clínica pelo WhatsApp com a mensagem já pronta, para agendar sem digitar. *(RF10 · UC07)*
 
 ```gherkin
-Cenário: Contato registrado
+Cenário: Clique contado
   Quando toco em "Chamar no WhatsApp" em uma oferta
-  Então o sistema registra o contato
+  Então o sistema conta o clique para o painel da clínica
   E devolve o link "https://wa.me/<número>?text=<mensagem codificada>"
-
-Cenário: Economia computada para paciente logado
-  Dado que estou autenticado e o preço da oferta está abaixo da média local
-  Quando registro o contato
-  Então a economia estimada é a diferença entre a média e o preço
-```
-
-### HU09 · Ver quanto economizei
-Como **paciente**, quero ver o total economizado, para perceber o valor do app. *(RF11 · UC08)*
-
-```gherkin
-Cenário: Total acumulado
-  Quando abro meu perfil
-  Então vejo a soma das economias dos meus contatos, nunca negativa
 ```
 
 ## Épico D · Favoritos e avaliações
@@ -215,11 +182,18 @@ Cenário: Senha atual incorreta
 
 | ID | História | Recurso | Req. |
 |---|---|---|---|
-| HU14 | Como paciente, quero ver a distância até cada clínica, para escolher a mais perto. | GPS (`geolocator`) | RF14 |
 | HU15 | Como paciente, quero buscar falando, para não digitar. | Voz (`speech_to_text`) | RF15 |
 | HU16 | Como paciente, quero tirar uma foto ou escolher da galeria para meu perfil. | Câmera (`image_picker`) | RF16 |
-| HU17 | Como paciente, quero ser avisado quando o preço de um favorito cair e lembrado do jejum do exame. | Notificações locais | RF17 |
+| HU17 | Como paciente, quero ser lembrado do jejum do exame. | Notificações locais | RF17 |
+| HU22 | Como paciente, quero entrar no app com minha digital, rosto ou senha do aparelho. | Biometria (`local_auth`) | RF23 |
 
-## Histórias reservadas para a Entrega 3
+## Histórias da Entrega 3
 
-HU18 Recuperar senha · HU19 Ver e limpar histórico de buscas · HU20 Aceitar termos e exportar ou excluir meus dados · HU21 Manter a sessão com refresh token · HU22 Entrar com biometria · HU23 Compartilhar exame · HU24 Usar o app offline.
+| ID | História | Req. | UC |
+|---|---|---|---|
+| HU18 | Como paciente, quero recuperar minha senha com um código, para voltar a entrar se eu esquecer. | RF18 | UC14 |
+| HU20 | Como paciente, quero aceitar os termos ao me cadastrar, exportar meus dados e excluir minha conta, para ter controle sobre minhas informações. | RF20 | UC01, UC15, UC16 |
+| HU22 | Como paciente, quero entrar com biometria ou senha do aparelho. | RF23 | (app) |
+| HU25 | Como paciente, quero ver como o preço de um exame mudou, para saber se está subindo ou caindo. | RF24 | UC08 |
+
+Fora do escopo: histórico de buscas, refresh token, compartilhar exame e uso offline.
