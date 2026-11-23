@@ -17,10 +17,10 @@ class CatalogRulesTest {
 
     private static final ZoneId RECIFE = ZoneId.of("America/Recife");
 
-    private static Offer offer(String price, String average, String min, Double lat, Double lng) {
+    private static Offer offer(String price, String average) {
         return new Offer(UUID.randomUUID(), UUID.randomUUID(), "Hemograma", Category.SANGUE, null, UUID.randomUUID(),
-                "Clínica", "Centro", lat, lng, BigDecimal.ZERO, false, "5581999999999", null, new BigDecimal(price),
-                null, null, new BigDecimal(average), new BigDecimal(min));
+                "Clínica", "Centro", BigDecimal.ZERO, false, "5581999999999", null, new BigDecimal(price),
+                null, null, new BigDecimal(average));
     }
 
     @Test
@@ -33,26 +33,5 @@ class CatalogRulesTest {
         assertThat(hours.covers(monday.withHour(16).withMinute(59))).isTrue();
         assertThat(hours.covers(monday.withHour(17))).isFalse();
         assertThat(hours.covers(monday.plusDays(1).withHour(10))).isFalse();
-    }
-
-    @Test
-    @DisplayName("RN15: economia é a diferença para a média, nunca negativa; melhor preço é o menor do tipo")
-    void savingsAndBestPrice() {
-        Offer cheap = offer("30.00", "45.50", "30.00", null, null);
-        Offer expensive = offer("60.00", "45.50", "30.00", null, null);
-        assertThat(cheap.savings()).isEqualByComparingTo("15.50");
-        assertThat(cheap.bestPrice()).isTrue();
-        assertThat(expensive.savings()).isEqualByComparingTo("0.00");
-        assertThat(expensive.bestPrice()).isFalse();
-    }
-
-    @Test
-    @DisplayName("RN19: distância Haversine com uma casa decimal, nula sem coordenadas")
-    void distance() {
-        Offer recife = offer("30", "30", "30", -8.0476, -34.8770);
-        double[] surubim = {-7.8330, -35.7550};
-        assertThat(recife.distanceKm(surubim)).isBetween(95.0, 105.0);
-        assertThat(recife.distanceKm(null)).isNull();
-        assertThat(offer("30", "30", "30", null, null).distanceKm(surubim)).isNull();
     }
 }

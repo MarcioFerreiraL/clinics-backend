@@ -116,7 +116,6 @@ class BusinessRulesIntegrationTest {
                 .andExpect(status().isUnauthorized());
         mvc.perform(put("/api/v1/me/password").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/v1/me/savings")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/me/favorites")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/clinics/{id}/reviews/me", clinic)).andExpect(status().isUnauthorized());
         mvc.perform(put("/api/v1/clinics/{id}/reviews/me", clinic).contentType(MediaType.APPLICATION_JSON)
@@ -124,10 +123,9 @@ class BusinessRulesIntegrationTest {
     }
 
     @Test
-    @DisplayName("RN24 · busca, detalhes, clínica, bairros e em alta são públicos")
+    @DisplayName("RN24 · busca, detalhes, clínica e bairros são públicos")
     void catalogRoutesArePublic() throws Exception {
         mvc.perform(get("/api/v1/exams/search")).andExpect(status().isOk());
-        mvc.perform(get("/api/v1/exam-types/trending")).andExpect(status().isOk());
         mvc.perform(get("/api/v1/neighborhoods")).andExpect(status().isOk());
         mvc.perform(get("/api/v1/clinics/{id}", clinicId("Clínica Santa Mariazinha"))).andExpect(status().isOk());
         mvc.perform(get("/api/v1/clinics/{id}/reviews", clinicId("Clínica Santa Mariazinha"))).andExpect(status().isOk());
@@ -164,58 +162,6 @@ class BusinessRulesIntegrationTest {
     }
 
     @Test
-    @DisplayName("RN15 · a economia de qualquer oferta nunca é negativa")
-    void savingsAreNeverNegative() throws Exception {
-        mvc.perform(get("/api/v1/exams/search").param("query", "ultrassom abdominal").param("size", "50"))
-                .andExpect(jsonPath("$.data[*].savings").value(everyItem(greaterThanOrEqualTo(0.0))));
-    }
-
-    @Test
-    @DisplayName("RN15 · em empate de menor preço, todas as ofertas empatadas levam o selo")
-    void tiedCheapestOffersAllGetTheBestPriceBadge() throws Exception {
-        jdbc.update("""
-                UPDATE exams SET price = 90.00 WHERE id = (
-                  SELECT e.id FROM exams e JOIN clinics c ON c.id = e.clinic_id JOIN exam_types t ON t.id = e.exam_type_id
-                  WHERE c.name = 'Policlínica do Agrestão' AND t.name = 'Ultrassom Abdominal Total')""");
-
-        mvc.perform(get("/api/v1/exams/search").param("query", "ultrassom abdominal"))
-                .andExpect(jsonPath("$.data[?(@.best_price == true)]", hasSize(2)));
-    }
-
-    @Test
-    @DisplayName("RN17 / RN19 · ordenar por distância devolve do mais perto para o mais longe")
-    void distanceSortIsAscending() throws Exception {
-        mvc.perform(get("/api/v1/exams/search").param("query", "hemograma").param("sort_by", "distance")
-                        .param("lat", "-7.8335").param("lng", "-35.7530"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].distance_km").exists());
-
-        String json = mvc.perform(get("/api/v1/exams/search").param("query", "hemograma").param("sort_by", "distance")
-                        .param("lat", "-7.8335").param("lng", "-35.7530"))
-                .andReturn().getResponse().getContentAsString();
-        double previous = -1;
-        for (JsonNode item : mapper.readTree(json).get("data")) {
-            double d = item.get("distance_km").asDouble();
-            assertThat(d).isGreaterThanOrEqualTo(previous);
-            previous = d;
-        }
-    }
-
-    @Test
-    @DisplayName("RN20 / RNF09 · buscar com localização não grava nada no banco")
-    void searchingWithLocationStoresNothing() throws Exception {
-        int before = jdbc.queryForObject("SELECT (SELECT count(*) FROM users) + (SELECT count(*) FROM contact_events)"
-                + " + (SELECT count(*) FROM favorites) + (SELECT count(*) FROM reviews)", Integer.class);
-
-        mvc.perform(get("/api/v1/exams/search").param("sort_by", "distance").param("lat", "-7.8335").param("lng", "-35.7530"))
-                .andExpect(status().isOk());
-
-        int after = jdbc.queryForObject("SELECT (SELECT count(*) FROM users) + (SELECT count(*) FROM contact_events)"
-                + " + (SELECT count(*) FROM favorites) + (SELECT count(*) FROM reviews)", Integer.class);
-        assertThat(after).isEqualTo(before);
-    }
-
-    @Test
     @DisplayName("RN21 / RNF04 · toda listagem pagina com tamanho máximo de 50")
     void listingsCapPageSize() throws Exception {
         TestUser user = TestUsers.register(mvc, mapper);
@@ -245,21 +191,6 @@ class BusinessRulesIntegrationTest {
         java.util.List<String> names = new java.util.ArrayList<>();
         mapper.readTree(json).forEach(n -> names.add(n.get("name").asString()));
         assertThat(names).doesNotHaveDuplicates().isSortedAccordingTo(java.text.Collator.getInstance(java.util.Locale.forLanguageTag("pt-BR")));
-    }
-
-    @Test
-    @DisplayName("RN30 · Em alta devolve até 5 exames, do mais contatado para o menos")
-    void trendingIsCappedAndOrdered() throws Exception {
-        String json = mvc.perform(get("/api/v1/exam-types/trending")).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        JsonNode items = mapper.readTree(json);
-        assertThat(items.size()).isBetween(1, 5);
-        long previous = Long.MAX_VALUE;
-        for (JsonNode item : items) {
-            long contacts = item.get("recent_contacts").asLong();
-            assertThat(contacts).isLessThanOrEqualTo(previous);
-            previous = contacts;
-        }
     }
 
     // ---------- erros padronizados ----------

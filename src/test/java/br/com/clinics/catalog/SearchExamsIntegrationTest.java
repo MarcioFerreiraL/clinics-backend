@@ -27,11 +27,9 @@ class SearchExamsIntegrationTest {
                 .andExpect(jsonPath("$.data[0].clinic.name").value("Clínica Santa Mariazinha"))
                 .andExpect(jsonPath("$.data[0].price").value(90.00))
                 .andExpect(jsonPath("$.data[0].average_price").value(118.00))
-                .andExpect(jsonPath("$.data[0].savings").value(28.00))
-                .andExpect(jsonPath("$.data[0].best_price").value(true))
-                .andExpect(jsonPath("$.data[1].best_price").value(false))
-                .andExpect(jsonPath("$.data[4].price").value(140.00))
-                .andExpect(jsonPath("$.data[4].savings").value(0.00));
+                .andExpect(jsonPath("$.data[0].savings").doesNotExist())
+                .andExpect(jsonPath("$.data[0].best_price").doesNotExist())
+                .andExpect(jsonPath("$.data[4].price").value(140.00));
     }
 
     @Test
@@ -61,33 +59,6 @@ class SearchExamsIntegrationTest {
         mvc.perform(get("/api/v1/exams/search").param("query", "%"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(0));
-    }
-
-    @Test
-    void sortsByDistanceAndReportsKilometers() throws Exception {
-        mvc.perform(get("/api/v1/exams/search")
-                        .param("query", "ultrassom abdominal").param("sort_by", "distance")
-                        .param("lat", LAT).param("lng", LNG))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data[0].distance_km").isNumber())
-                .andExpect(jsonPath("$.data[0].clinic.name").value("Clínica Santa Mariazinha"));
-    }
-
-    @Test
-    void distanceSortRequiresLocation() throws Exception {
-        mvc.perform(get("/api/v1/exams/search").param("sort_by", "distance"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("LOCATION_REQUIRED"));
-    }
-
-    @Test
-    void rejectsIncompleteOrInvalidLocation() throws Exception {
-        mvc.perform(get("/api/v1/exams/search").param("lat", LAT))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("LOCATION_INCOMPLETE"));
-        mvc.perform(get("/api/v1/exams/search").param("lat", "95").param("lng", "0"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("INVALID_COORDINATES"));
     }
 
     @Test
@@ -135,14 +106,6 @@ class SearchExamsIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[*].clinic.rating").value(org.hamcrest.Matchers.everyItem(
                         org.hamcrest.Matchers.greaterThanOrEqualTo(4.8))));
-    }
-
-    @Test
-    void bestPriceOnlyKeepsTheCheapestOfferOfEachExam() throws Exception {
-        mvc.perform(get("/api/v1/exams/search").param("query", "ultrassom abdominal").param("best_price_only", "true"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(1))
-                .andExpect(jsonPath("$.data[0].best_price").value(true));
     }
 
     @Test

@@ -10,7 +10,6 @@ import java.util.UUID;
 import br.com.clinics.catalog.Category;
 import br.com.clinics.catalog.Clinic;
 import br.com.clinics.catalog.ClinicRepository;
-import br.com.clinics.catalog.ContactEventRepository;
 import br.com.clinics.catalog.ExamTypeRepository;
 import br.com.clinics.common.ApiException;
 import br.com.clinics.common.Page;
@@ -18,15 +17,11 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** O que o paciente faz com o catálogo: favoritos, economia acumulada e avaliações das clínicas. */
+/** O que o paciente faz com o catálogo: favoritos e avaliações das clínicas. */
 @Service
 public class EngagementService {
 
-    record FavoriteItem(UUID examTypeId, String name, String slug, String category, BigDecimal minPrice, int offersCount,
-            Instant favoritedAt) {
-    }
-
-    record SavingsResponse(BigDecimal totalSavings, long contactsCount) {
+    record FavoriteItem(UUID examTypeId, String name, String slug, String category, Instant favoritedAt) {
     }
 
     record MyReview(UUID id, UUID clinicId, int rating, String comment, Instant createdAt, Instant updatedAt) {
@@ -44,16 +39,14 @@ public class EngagementService {
 
     private final FavoriteRepository favorites;
     private final ReviewRepository reviews;
-    private final ContactEventRepository contacts;
     private final ExamTypeRepository examTypes;
     private final ClinicRepository clinics;
     private final Clock clock;
 
-    public EngagementService(FavoriteRepository favorites, ReviewRepository reviews, ContactEventRepository contacts,
+    public EngagementService(FavoriteRepository favorites, ReviewRepository reviews,
             ExamTypeRepository examTypes, ClinicRepository clinics, Clock clock) {
         this.favorites = favorites;
         this.reviews = reviews;
-        this.contacts = contacts;
         this.examTypes = examTypes;
         this.clinics = clinics;
         this.clock = clock;
@@ -74,24 +67,16 @@ public class EngagementService {
         favorites.remove(userId, examTypeId);
     }
 
-    /** Favoritos com o menor preço atual entre as clínicas. */
+    /** Favoritos do usuário, do mais recente para o mais antigo. */
     @Transactional(readOnly = true)
     public Page<FavoriteItem> favorites(UUID userId, Integer page, Integer size) {
         int p = Page.page(page);
         int s = Page.size(size);
         List<FavoriteItem> items = favorites.findRows(userId, PageRequest.of(p, s)).stream()
                 .map(f -> new FavoriteItem(f.getExamTypeId(), f.getName(), f.getSlug(),
-                        Category.valueOf(f.getCategory()).label(), f.getMinPrice(), (int) f.getOffersCount(),
-                        f.getFavoritedAt()))
+                        Category.valueOf(f.getCategory()).label(), f.getFavoritedAt()))
                 .toList();
         return Page.of(items, p, s, favorites.countByIdUserId(userId));
-    }
-
-    /** Soma da economia congelada em cada contato pelo WhatsApp. */
-    @Transactional(readOnly = true)
-    public SavingsResponse savings(UUID userId) {
-        var row = contacts.summarizeByUser(userId);
-        return new SavingsResponse(row.getTotal().setScale(2, RoundingMode.HALF_UP), row.getContacts());
     }
 
     // ---- avaliações: uma por paciente e clínica; reavaliar substitui a anterior ----

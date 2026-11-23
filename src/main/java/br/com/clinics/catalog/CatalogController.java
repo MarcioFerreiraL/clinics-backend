@@ -26,9 +26,11 @@ import static br.com.clinics.common.SecurityConfig.userId;
 public class CatalogController {
 
     private final CatalogService catalog;
+    private final br.com.clinics.clinicadmin.PriceHistoryRepository priceHistory;
 
-    public CatalogController(CatalogService catalog) {
+    public CatalogController(CatalogService catalog, br.com.clinics.clinicadmin.PriceHistoryRepository priceHistory) {
         this.catalog = catalog;
+        this.priceHistory = priceHistory;
     }
 
     @GetMapping("/api/v1/exams/search")
@@ -37,47 +39,43 @@ public class CatalogController {
             @RequestParam(required = false) String query,
             @RequestParam(required = false) String category,
             @RequestParam(name = "sort_by", required = false) String sortBy,
-            @RequestParam(required = false) Double lat,
-            @RequestParam(required = false) Double lng,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size,
             @RequestParam(required = false) String neighborhood,
             @RequestParam(name = "min_price", required = false) BigDecimal minPrice,
             @RequestParam(name = "max_price", required = false) BigDecimal maxPrice,
-            @RequestParam(name = "min_rating", required = false) BigDecimal minRating,
-            @RequestParam(name = "best_price_only", required = false) Boolean bestPriceOnly) {
-        return catalog.search(query, category, sortBy, lat, lng, page, size, neighborhood, minPrice, maxPrice,
-                minRating, bestPriceOnly).map(SearchItemResponse::from);
+            @RequestParam(name = "min_rating", required = false) BigDecimal minRating) {
+        return catalog.search(query, category, sortBy, page, size, neighborhood, minPrice, maxPrice,
+                minRating).map(SearchItemResponse::from);
+    }
+
+    @GetMapping("/api/v1/exams/{id}/price-history")
+    @Operation(summary = "Últimas mudanças de preço de uma oferta (mais recente primeiro)")
+    java.util.List<PricePoint> priceHistory(@PathVariable UUID id) {
+        catalog.offer(id);
+        return priceHistory.findTop10ByExamIdOrderByRecordedAtDesc(id).stream()
+                .map(h -> new PricePoint(h.price(), h.recordedAt())).toList();
+    }
+
+    record PricePoint(BigDecimal price, java.time.Instant recordedAt) {
     }
 
     @GetMapping("/api/v1/exams/{id}")
     @Operation(summary = "Detalhes de uma oferta de exame")
-    ExamDetailResponse details(@PathVariable UUID id, @RequestParam(required = false) Double lat,
-            @RequestParam(required = false) Double lng) {
-        double[] origin = catalog.originFor(lat, lng);
+    ExamDetailResponse details(@PathVariable UUID id) {
         Offer offer = catalog.offer(id);
         Clinic clinic = catalog.clinic(offer.clinicId());
         catalog.recordView(id);
         return new ExamDetailResponse(offer.examId(),
                 new ExamTypeDetail(offer.examTypeId(), offer.examName(), offer.category().label(), offer.examDescription()),
-                offer.price(), offer.averagePrice(), offer.savings(), offer.bestPrice(), offer.preparation(),
-                offer.paymentMethods(), offer.distanceKm(origin), ClinicDetailResponse.from(clinic, catalog.isOpenNow(clinic)));
+                offer.price(), offer.averagePrice(), offer.preparation(),
+                offer.paymentMethods(), ClinicDetailResponse.from(clinic, catalog.isOpenNow(clinic)));
     }
 
     @PostMapping("/api/v1/exams/{id}/contacts")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Registra o contato e devolve o link do WhatsApp (token opcional)")
-    CatalogService.Contact contact(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-        return catalog.contact(id, jwt == null ? null : userId(jwt));
-    }
-
-    @GetMapping("/api/v1/exam-types/trending")
-    @Operation(summary = "Exames mais contatados nos últimos 7 dias")
-    List<TrendingResponse> trending() {
-        return catalog.trending().stream()
-                .map(t -> new TrendingResponse(t.id(), t.name(), t.slug(), t.category().label(), t.minPrice(),
-                        t.offersCount(), t.recentContacts()))
-                .toList();
+    @Operation(summary = "Devolve o link do WhatsApp da clínica com a mensagem pronta")
+    CatalogService.Contact contact(@PathVariable UUID id) {
+        return catalog.contact(id);
     }
 
     @GetMapping("/api/v1/clinics/{id}")
@@ -85,7 +83,7 @@ public class CatalogController {
     ClinicProfileResponse clinic(@PathVariable UUID id) {
         Clinic c = catalog.clinic(id);
         List<ClinicExamResponse> exams = catalog.offersOfClinic(id).stream()
-                .map(o -> new ClinicExamResponse(o.examId(), ExamTypeSummary.from(o), o.price(), o.bestPrice(),
+                .map(o -> new ClinicExamResponse(o.examId(), ExamTypeSummary.from(o), o.price(),
                         o.preparation(), o.paymentMethods()))
                 .toList();
         return new ClinicProfileResponse(c.id(), c.name(), c.description(), c.address(), c.neighborhood(), c.city(),
@@ -118,16 +116,13 @@ public class CatalogController {
     }
 
     record SearchItemResponse(UUID id, ExamTypeSummary examType, ClinicSummary clinic, BigDecimal price,
-            BigDecimal averagePrice, BigDecimal savings, boolean bestPrice, Double distanceKm, String preparation,
-            String paymentMethods) {
+            BigDecimal averagePrice, String preparation, String paymentMethods) {
 
-        static SearchItemResponse from(CatalogService.SearchItem item) {
-            Offer o = item.offer();
+        static SearchItemResponse from(Offer o) {
             return new SearchItemResponse(o.examId(), ExamTypeSummary.from(o),
                     new ClinicSummary(o.clinicId(), o.clinicName(), o.neighborhood(), o.clinicRating(),
                             o.clinicVerified(), o.whatsappNumber(), o.logoUrl()),
-                    o.price(), o.averagePrice(), o.savings(), o.bestPrice(), item.distanceKm(), o.preparation(),
-                    o.paymentMethods());
+                    o.price(), o.averagePrice(), o.preparation(), o.paymentMethods());
         }
     }
 
@@ -149,15 +144,10 @@ public class CatalogController {
     }
 
     record ExamDetailResponse(UUID id, ExamTypeDetail examType, BigDecimal price, BigDecimal averagePrice,
-            BigDecimal savings, boolean bestPrice, String preparation, String paymentMethods, Double distanceKm,
-            ClinicDetailResponse clinic) {
+            String preparation, String paymentMethods, ClinicDetailResponse clinic) {
     }
 
-    record TrendingResponse(UUID id, String name, String slug, String category, BigDecimal minPrice, int offersCount,
-            long recentContacts) {
-    }
-
-    record ClinicExamResponse(UUID id, ExamTypeSummary examType, BigDecimal price, boolean bestPrice,
+    record ClinicExamResponse(UUID id, ExamTypeSummary examType, BigDecimal price,
             String preparation, String paymentMethods) {
     }
 

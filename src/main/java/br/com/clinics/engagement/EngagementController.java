@@ -6,7 +6,6 @@ import br.com.clinics.common.Page;
 import br.com.clinics.engagement.EngagementService.FavoriteItem;
 import br.com.clinics.engagement.EngagementService.PublicReview;
 import br.com.clinics.engagement.EngagementService.MyReview;
-import br.com.clinics.engagement.EngagementService.SavingsResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -56,17 +55,10 @@ public class EngagementController {
 
     @GetMapping("/api/v1/me/favorites")
     @SecurityRequirement(name = "bearer-jwt")
-    @Operation(summary = "Lista os favoritos com o menor preço atual")
+    @Operation(summary = "Lista os favoritos")
     Page<FavoriteItem> favorites(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         return engagement.favorites(userId(jwt), page, size);
-    }
-
-    @GetMapping("/api/v1/me/savings")
-    @SecurityRequirement(name = "bearer-jwt")
-    @Operation(summary = "Total economizado e número de contatos")
-    SavingsResponse savings(@AuthenticationPrincipal Jwt jwt) {
-        return engagement.savings(userId(jwt));
     }
 
     @PutMapping("/api/v1/clinics/{clinicId}/reviews/me")

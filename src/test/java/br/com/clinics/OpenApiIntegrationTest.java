@@ -33,7 +33,6 @@ class OpenApiIntegrationTest {
                 .andExpect(jsonPath("$.paths['/api/v1/exams/search'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/exams/{id}'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/exams/{id}/contacts'].post").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/exam-types/trending'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/clinics/{id}'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/clinics/{clinicId}/reviews'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/clinics/{clinicId}/reviews/me'].put").exists())
@@ -42,8 +41,7 @@ class OpenApiIntegrationTest {
                 .andExpect(jsonPath("$.paths['/api/v1/me/avatar'].put").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/me/password'].put").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/me/favorites'].get").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/me/favorites/{examTypeId}'].put").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/me/savings'].get").exists());
+                .andExpect(jsonPath("$.paths['/api/v1/me/favorites/{examTypeId}'].put").exists());
     }
 
     @Test
@@ -54,8 +52,7 @@ class OpenApiIntegrationTest {
                 .andExpect(jsonPath("$.components.schemas.AuthResponse.properties.token_type").exists())
                 .andExpect(jsonPath("$.components.schemas.ClinicProfileResponse.properties.is_verified").exists())
                 .andExpect(jsonPath("$.components.schemas.ClinicProfileResponse.properties.exams_count").exists())
-                .andExpect(jsonPath("$.components.schemas.FavoriteItem.properties.exam_type_id").exists())
-                .andExpect(jsonPath("$.components.schemas.SavingsResponse.properties.total_savings").exists());
+                .andExpect(jsonPath("$.components.schemas.FavoriteItem.properties.exam_type_id").exists());
     }
 
     @Test

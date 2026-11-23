@@ -39,22 +39,13 @@ class ExamAndClinicDetailsIntegrationTest {
                 .andExpect(jsonPath("$.exam_type.description").isNotEmpty())
                 .andExpect(jsonPath("$.price").value(90.00))
                 .andExpect(jsonPath("$.average_price").value(118.00))
-                .andExpect(jsonPath("$.best_price").value(true))
                 .andExpect(jsonPath("$.preparation").value("Jejum 8h • Laudo em 24h"))
                 .andExpect(jsonPath("$.clinic.name").value("Clínica Santa Mariazinha"))
                 .andExpect(jsonPath("$.clinic.whatsapp_number").value("5581999999999"))
                 .andExpect(jsonPath("$.clinic.open_now").isBoolean())
                 .andExpect(jsonPath("$.clinic.operating_hours.length()").value(6))
+                .andExpect(jsonPath("$.best_price").doesNotExist())
                 .andExpect(jsonPath("$.distance_km").doesNotExist());
-    }
-
-    @Test
-    void includesDistanceWhenLocationIsGiven() throws Exception {
-        UUID id = examId("Clínica Santa Mariazinha", "Ultrassom Abdominal Total");
-
-        mvc.perform(get("/api/v1/exams/{id}", id).param("lat", "-7.8335").param("lng", "-35.7530"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.distance_km").isNumber());
     }
 
     @Test

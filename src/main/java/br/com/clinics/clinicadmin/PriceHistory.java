@@ -27,4 +27,12 @@ public class PriceHistory {
         this.price = price;
         this.recordedAt = recordedAt;
     }
+
+    public BigDecimal price() {
+        return price;
+    }
+
+    public Instant recordedAt() {
+        return recordedAt;
+    }
 }
