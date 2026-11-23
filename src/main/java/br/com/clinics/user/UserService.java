@@ -38,6 +38,7 @@ public class UserService {
     }
 
     private final UserRepository users;
+    private final ConsentRepository consents;
     private final BCryptPasswordEncoder passwords;
     private final JwtEncoder jwtEncoder;
     private final Duration tokenExpiration;
@@ -46,9 +47,10 @@ public class UserService {
     /** Comparado quando o telefone não existe, para o tempo de resposta não revelar quem tem conta. */
     private final String dummyHash;
 
-    public UserService(UserRepository users, BCryptPasswordEncoder passwords, JwtEncoder jwtEncoder,
+    public UserService(UserRepository users, ConsentRepository consents, BCryptPasswordEncoder passwords, JwtEncoder jwtEncoder,
             Duration tokenExpiration, Path avatarsDir, Clock clock) {
         this.users = users;
+        this.consents = consents;
         this.passwords = passwords;
         this.jwtEncoder = jwtEncoder;
         this.tokenExpiration = tokenExpiration;
@@ -61,7 +63,11 @@ public class UserService {
 
     @Transactional
     public User register(String fullName, String rawPhone, String rawCpf, String rawEmail, LocalDate birthDate,
-            String password) {
+            String password, boolean acceptedTerms) {
+        if (!acceptedTerms) {
+            throw ApiException.badRequest("CONSENT_REQUIRED",
+                    "Aceite os termos de uso e a política de privacidade para criar a conta.");
+        }
         String phone = parsePhone(rawPhone);
         String cpf = parseCpf(rawCpf);
         validatePassword(password);
@@ -83,7 +89,10 @@ public class UserService {
         if (users.existsByEmailIgnoreCase(email)) {
             throw ApiException.conflict("EMAIL_ALREADY_IN_USE", "Este e-mail já está em uso.");
         }
-        return users.save(new User(phone, cpf, email, passwords.encode(password), name, birthDate, clock.instant()));
+        Instant now = clock.instant();
+        User user = users.save(new User(phone, cpf, email, passwords.encode(password), name, birthDate, now));
+        consents.save(new Consent(user.id(), Consent.TERMS_AND_PRIVACY, Consent.CURRENT_VERSION, now));
+        return user;
     }
 
     @Transactional(readOnly = true)

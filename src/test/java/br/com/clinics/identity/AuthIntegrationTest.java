@@ -123,6 +123,33 @@ class AuthIntegrationTest {
     }
 
     @Test
+    void rejectsRegistrationWithoutAcceptedTerms() throws Exception {
+        var node = (tools.jackson.databind.node.ObjectNode) mapper.readTree(
+                TestUsers.registrationJson("Maria", randomPhone(), "Senha1234"));
+        node.put("accepted_terms", false);
+
+        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(node.toString()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("CONSENT_REQUIRED"));
+        node.remove("accepted_terms");
+        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(node.toString()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("CONSENT_REQUIRED"));
+    }
+
+    @Test
+    void storesConsentWhenRegistering() throws Exception {
+        String phone = randomPhone();
+        register(phone, "Senha1234");
+
+        Integer count = jdbc.queryForObject("""
+                SELECT count(*) FROM consents c JOIN users u ON u.id = c.user_id
+                WHERE u.phone = ? AND c.type = 'TERMS_AND_PRIVACY' AND c.version = '1.0'""",
+                Integer.class, "55" + phone.replaceAll("\\D", ""));
+        assertThat(count).isEqualTo(1);
+    }
+
+    @Test
     void rejectsInvalidCpf() throws Exception {
         mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(registrationWith("cpf", "123.456.789-00")))

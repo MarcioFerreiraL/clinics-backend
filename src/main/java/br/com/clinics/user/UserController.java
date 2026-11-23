@@ -44,7 +44,7 @@ public class UserController {
     @Operation(summary = "Cadastra um paciente")
     AuthResponse register(@Valid @RequestBody RegisterRequest request) {
         User user = users.register(request.fullName(), request.phone(), request.cpf(), request.email(),
-                request.birthDate(), request.password());
+                request.birthDate(), request.password(), Boolean.TRUE.equals(request.acceptedTerms()));
         return authResponse(user);
     }
 
@@ -110,7 +110,8 @@ public class UserController {
             @NotBlank(message = "Informe seu CPF.") String cpf,
             @NotBlank(message = "Informe seu e-mail.") @Size(max = 255, message = "E-mail muito longo.") String email,
             @NotNull(message = "Informe sua data de nascimento.") LocalDate birthDate,
-            @NotBlank(message = "Informe uma senha.") String password) {
+            @NotBlank(message = "Informe uma senha.") String password,
+            Boolean acceptedTerms) {
     }
 
     record LoginRequest(
