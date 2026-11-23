@@ -33,6 +33,8 @@ class AccountDataIntegrationTest {
                 .andExpect(jsonPath("$.consents[0].type").value("TERMS_AND_PRIVACY"))
                 .andExpect(jsonPath("$.profile.password_hash").doesNotExist());
         mvc.perform(get("/api/v1/me/data")).andExpect(status().isUnauthorized());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM data_requests WHERE user_id = ? AND type = 'EXPORT'",
+                Integer.class, user.id())).isEqualTo(1);
     }
 
     @Test
@@ -49,6 +51,9 @@ class AccountDataIntegrationTest {
         Integer users = jdbc.queryForObject("SELECT count(*) FROM users WHERE id = ?", Integer.class, user.id());
         Integer consents = jdbc.queryForObject("SELECT count(*) FROM consents WHERE user_id = ?", Integer.class, user.id());
         assertThat(users).isZero();
+        // O pedido de exclusão fica registrado, sem apontar para a conta apagada.
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM data_requests WHERE user_id IS NULL AND type = 'DELETE'",
+                Integer.class)).isGreaterThanOrEqualTo(1);
         assertThat(consents).isZero();
     }
 }

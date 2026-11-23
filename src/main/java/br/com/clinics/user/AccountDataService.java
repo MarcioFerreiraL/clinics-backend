@@ -24,9 +24,10 @@ public class AccountDataService {
         this.passwords = passwords;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Map<String, Object> export(UUID userId) {
         User user = users.findById(userId).orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "Conta não encontrada."));
+        record(userId, "EXPORT");
         Map<String, Object> profile = new LinkedHashMap<>();
         profile.put("id", user.id());
         profile.put("full_name", user.fullName());
@@ -61,6 +62,12 @@ public class AccountDataService {
         if (password == null || !passwords.matches(password, user.passwordHash())) {
             throw ApiException.badRequest("INVALID_CURRENT_PASSWORD", "A senha está incorreta.");
         }
+        record(userId, "DELETE");
         users.delete(user);
+    }
+
+    /** Guarda o pedido; ao excluir a conta, o vínculo com o usuário vira nulo e fica só o registro. */
+    private void record(UUID userId, String type) {
+        jdbc.update("INSERT INTO data_requests (user_id, type) VALUES (?, ?)", userId, type);
     }
 }
