@@ -39,7 +39,7 @@ class ContactLinkIntegrationTest {
     }
 
     @Test
-    void visitorContactReturnsWhatsappLinkAndStoresNothing() throws Exception {
+    void visitorContactReturnsLinkAndCountsOneClick() throws Exception {
         UUID id = examId("Clínica Santa Mariazinha", "Ultrassom Abdominal Total");
         int before = jdbc.queryForObject("SELECT count(*) FROM contact_events", Integer.class);
 
@@ -50,7 +50,10 @@ class ContactLinkIntegrationTest {
                 .andExpect(jsonPath("$.estimated_savings").doesNotExist())
                 .andExpect(jsonPath("$.contact_id").doesNotExist());
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM contact_events", Integer.class)).isEqualTo(before);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM contact_events", Integer.class)).isEqualTo(before + 1);
+        var row = jdbc.queryForMap("SELECT user_id, estimated_savings FROM contact_events WHERE exam_id = ? ORDER BY created_at DESC LIMIT 1", id);
+        assertThat(row.get("user_id")).isNull();
+        assertThat(row.get("estimated_savings")).hasToString("0.00");
     }
 
     @Test

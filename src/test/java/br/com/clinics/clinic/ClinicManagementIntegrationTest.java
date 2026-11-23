@@ -108,8 +108,12 @@ class ClinicManagementIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.exam_type.description").value("Descrição atualizada"));
 
+        mvc.perform(post("/api/v1/exams/{id}/contacts", createdExamId))
+                .andExpect(status().isOk());
+
         var after = dashboard(token);
         assertThat(after.get("exam_views").asLong() - before.get("exam_views").asLong()).isEqualTo(1);
+        assertThat(after.get("whatsapp_clicks").asLong() - before.get("whatsapp_clicks").asLong()).isEqualTo(1);
 
         mvc.perform(delete("/api/v1/clinic/me/exams/{id}", createdExamId)
                         .header("Authorization", "Bearer " + token))

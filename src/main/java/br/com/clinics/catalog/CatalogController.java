@@ -73,9 +73,9 @@ public class CatalogController {
     }
 
     @PostMapping("/api/v1/exams/{id}/contacts")
-    @Operation(summary = "Devolve o link do WhatsApp da clínica com a mensagem pronta")
-    CatalogService.Contact contact(@PathVariable UUID id) {
-        return catalog.contact(id);
+    @Operation(summary = "Conta o clique e devolve o link do WhatsApp da clínica (token opcional)")
+    CatalogService.Contact contact(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        return catalog.contact(id, jwt == null ? null : userId(jwt));
     }
 
     @GetMapping("/api/v1/clinics/{id}")

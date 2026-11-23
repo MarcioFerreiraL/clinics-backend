@@ -42,13 +42,15 @@ public class CatalogService {
 
     private final ExamRepository exams;
     private final ClinicRepository clinics;
+    private final ContactEventRepository contacts;
     private final ExamViewEventRepository views;
     private final Clock clock;
 
-    public CatalogService(ExamRepository exams, ClinicRepository clinics,
+    public CatalogService(ExamRepository exams, ClinicRepository clinics, ContactEventRepository contacts,
             ExamViewEventRepository views, Clock clock) {
         this.exams = exams;
         this.clinics = clinics;
+        this.contacts = contacts;
         this.views = views;
         this.clock = clock;
     }
@@ -94,9 +96,9 @@ public class CatalogService {
         views.save(new ExamViewEvent(examId, clock.instant()));
     }
 
-    /** Monta o link do WhatsApp da clínica com a mensagem pronta. Não grava nada. */
-    @Transactional(readOnly = true)
-    public Contact contact(UUID examId) {
+    /** Conta o clique (sem economia) e devolve o link do WhatsApp da clínica com a mensagem pronta. */
+    @Transactional
+    public Contact contact(UUID examId, UUID userId) {
         Offer offer = offer(examId);
         String digits = offer.whatsappNumber() == null ? "" : offer.whatsappNumber().replaceAll("\\D", "");
         if (digits.isEmpty()) {
@@ -106,6 +108,7 @@ public class CatalogService {
         String message = "Olá! Vi o exame %s por R$ %s no Clinics e gostaria de agendar.".formatted(offer.examName(), price);
         String url = "https://wa.me/" + digits + "?text="
                 + URLEncoder.encode(message, StandardCharsets.UTF_8).replace("+", "%20");
+        contacts.save(new ContactEvent(examId, userId, offer.price(), BigDecimal.ZERO, clock.instant()));
         return new Contact(url);
     }
 
