@@ -18,7 +18,7 @@ PASSWORD="admin12345"
 # Cadastro; se já existir, segue em frente (409).
 code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/api/v1/auth/register" \
   -H 'Content-Type: application/json' \
-  -d "{\"full_name\":\"Admin Dev\",\"phone\":\"$PHONE\",\"cpf\":\"529.982.247-25\",\"email\":\"$EMAIL\",\"birth_date\":\"1990-01-01\",\"password\":\"$PASSWORD\"}")
+  -d "{\"full_name\":\"Admin Dev\",\"phone\":\"$PHONE\",\"cpf\":\"529.982.247-25\",\"email\":\"$EMAIL\",\"birth_date\":\"1990-01-01\",\"password\":\"$PASSWORD\",\"accepted_terms\":true}")
 case "$code" in
   201|200|409) ;;
   *) echo "Cadastro falhou (HTTP $code). A API está no ar em $BASE?" >&2; exit 1 ;;
