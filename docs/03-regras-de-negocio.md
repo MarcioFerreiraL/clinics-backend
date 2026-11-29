@@ -68,7 +68,7 @@ Cada regra tem um identificador estável (`RN`) para ser citado em código, test
 - **Camada 1, papel:** `/clinic/**` exige `CLINIC_MANAGER` ou `ADMIN`; `/admin/**` exige `ADMIN`. Sem token, 401; papel errado, 403.
 - **Camada 2, permissão:** o cargo da conta (`internal_users` → `positions`) concede permissões `recurso.ação` (`position_permissions`). Sem a permissão, 403 `ACCESS_DENIED`. As permissões vêm do banco a cada requisição: mudar a matriz vale na hora, sem esperar o token expirar.
 - **Escopo:** Administrador (`all`) vê qualquer clínica; Gestor e Atendente (`own_clinic`) só a da lotação. Clínica fora do escopo responde 404 `CLINIC_NOT_FOUND`, sem revelar que existe.
-- **Matriz inicial:** Administrador tem as 9 permissões; Gestor tem `clinica.*`, `exame.*` e `indicadores.ver`; Atendente tem as de leitura (`clinica.ver`, `exame.ver`, `indicadores.ver`) e `exame.editar`, para cadastrar e editar ofertas; desativar oferta é só do Gestor.
+- **Matriz inicial:** Administrador tem as 9 permissões; Gestor tem `clinica.*`, `exame.*` e `indicadores.ver`; Atendente tem as de leitura (`clinica.ver`, `exame.ver`, `indicadores.ver`) e `exame.editar`, para cadastrar e editar ofertas; o atalho de desativar oferta (`exame.desativar`) é só do Gestor, mas o atendente pode marcar a oferta como indisponível ao editá-la.
 - Toda concessão, retirada de permissão e troca de cargo grava em `permission_audit_logs`.
 - Ninguém troca o próprio cargo, e o Administrador não perde `permissao.gerenciar`.
 
