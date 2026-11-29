@@ -227,7 +227,7 @@ class RbacIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM permissions", Integer.class)).isEqualTo(9);
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM position_permissions pp JOIN positions p ON p.id = pp.position_id
-                WHERE p.name = 'Atendente'""", Integer.class)).isEqualTo(3);
+                WHERE p.name = 'Atendente'""", Integer.class)).isEqualTo(4);
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM position_permissions pp JOIN positions p ON p.id = pp.position_id
                 WHERE p.name = 'Gestor da clínica'""", Integer.class)).isEqualTo(6);
