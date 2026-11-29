@@ -221,7 +221,7 @@ class RbacIntegrationTest {
     // ---------- migration ----------
 
     @Test
-    @DisplayName("o seed traz 3 cargos, 9 permissões e a matriz combinada")
+    @DisplayName("o seed traz 3 cargos, 9 permissões e a matriz combinada (atendente com 4)")
     void seededMatrix() {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM positions", Integer.class)).isEqualTo(3);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM permissions", Integer.class)).isEqualTo(9);
