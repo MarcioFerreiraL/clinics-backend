@@ -95,6 +95,28 @@ public class UserService {
         return user;
     }
 
+    /**
+     * Conta criada por um administrador para um servidor da clínica: sem CPF nem nascimento, e-mail obrigatório.
+     * O papel e a lotação são definidos por quem chama (AccessService).
+     */
+    @Transactional
+    public User createStaffAccount(String fullName, String rawPhone, String rawEmail, String password) {
+        String phone = parsePhone(rawPhone);
+        validatePassword(password);
+        String name = requireName(fullName);
+        String email = normalizeEmail(rawEmail);
+        if (email == null) {
+            throw ApiException.badRequest("INVALID_EMAIL", "Informe um e-mail válido.");
+        }
+        if (users.existsByPhone(phone)) {
+            throw ApiException.conflict("PHONE_ALREADY_REGISTERED", "Este telefone já possui uma conta.");
+        }
+        if (users.existsByEmailIgnoreCase(email)) {
+            throw ApiException.conflict("EMAIL_ALREADY_IN_USE", "Este e-mail já está em uso.");
+        }
+        return users.saveAndFlush(new User(phone, null, email, passwords.encode(password), name, null, clock.instant()));
+    }
+
     @Transactional(readOnly = true)
     public User login(String rawPhone, String password) {
         User user = findByPhone(rawPhone).orElse(null);
@@ -188,7 +210,7 @@ public class UserService {
     // ---- regras de formato ----
 
     /** Celular com DDD, guardado com DDI 55: {@code (81) 99876-5432} vira {@code 5581998765432}. */
-    static String parsePhone(String raw) {
+    public static String parsePhone(String raw) {
         String digits = raw == null ? "" : raw.replaceAll("\\D", "");
         if (digits.length() == 11) {
             digits = "55" + digits;

@@ -3,6 +3,7 @@ package br.com.clinics.catalog;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -49,6 +50,25 @@ public class Clinic {
     private List<OperatingHours> hours;
 
     protected Clinic() {
+    }
+
+    /** Clínica nova, ainda sem avaliações nem horários; cidade e estado seguem o padrão do app (Surubim, PE). */
+    public static Clinic create(String name, String description, String address, String neighborhood,
+            String whatsappNumber, String phoneNumber, Instant now) {
+        Clinic c = new Clinic();
+        c.id = UUID.randomUUID();
+        c.name = name;
+        c.description = description;
+        c.address = address;
+        c.neighborhood = neighborhood;
+        c.city = "Surubim";
+        c.state = "PE";
+        c.whatsappNumber = whatsappNumber;
+        c.phoneNumber = phoneNumber;
+        c.rating = BigDecimal.ZERO;
+        c.updatedAt = now;
+        c.hours = new ArrayList<>();
+        return c;
     }
 
     /** Aberta se o momento cai em algum intervalo do dia. */

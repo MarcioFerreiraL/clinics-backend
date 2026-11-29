@@ -4,17 +4,23 @@ import java.util.List;
 import java.util.UUID;
 
 import br.com.clinics.access.AccessService.Matrix;
+import br.com.clinics.access.AccessService.NewClinic;
+import br.com.clinics.access.AccessService.NewManager;
+import br.com.clinics.access.AccessService.Provisioned;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -57,6 +63,17 @@ public class AccessController {
         access.changePosition(userId(jwt), userId, request.positionId(), request.clinicId());
     }
 
+    @PostMapping("/api/v1/admin/clinics")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Cadastra uma clínica e a conta do gestor, com cargo e senha provisória (conta.gerenciar)")
+    Provisioned createClinic(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateClinicRequest request) {
+        ClinicData c = request.clinic();
+        ManagerData m = request.manager();
+        return access.createClinicWithManager(userId(jwt),
+                new NewClinic(c.name(), c.description(), c.address(), c.neighborhood(), c.whatsappNumber(), c.phoneNumber()),
+                new NewManager(m.fullName(), m.phone(), m.email(), m.password(), m.positionId()));
+    }
+
     @GetMapping("/api/v1/admin/positions")
     @Operation(summary = "Matriz de cargos e permissões (permissao.gerenciar)")
     Matrix matrix(@AuthenticationPrincipal Jwt jwt) {
@@ -75,6 +92,24 @@ public class AccessController {
     @Operation(summary = "Retira uma permissão do cargo (permissao.gerenciar)")
     void revoke(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID positionId, @PathVariable UUID permissionId) {
         access.revoke(userId(jwt), positionId, permissionId);
+    }
+
+    record CreateClinicRequest(@Valid @NotNull(message = "Informe os dados da clínica.") ClinicData clinic,
+            @Valid @NotNull(message = "Informe os dados do gestor.") ManagerData manager) {
+    }
+
+    record ClinicData(@NotBlank(message = "Informe o nome da clínica.") @Size(max = 150, message = "Nome muito longo.") String name,
+            @Size(max = 2000, message = "Descrição muito longa.") String description,
+            @NotBlank(message = "Informe o endereço da clínica.") @Size(max = 255, message = "Endereço muito longo.") String address,
+            @Size(max = 100, message = "Bairro muito longo.") String neighborhood,
+            @NotBlank(message = "Informe o WhatsApp da clínica.") String whatsappNumber, String phoneNumber) {
+    }
+
+    record ManagerData(@NotBlank(message = "Informe o nome do gestor.") @Size(max = 120, message = "Nome muito longo.") String fullName,
+            @NotBlank(message = "Informe o celular de login.") String phone,
+            @NotBlank(message = "Informe o e-mail do gestor.") String email,
+            @NotBlank(message = "Informe a senha provisória.") String password,
+            @NotNull(message = "Informe o cargo.") UUID positionId) {
     }
 
     record MyAccess(String role, String position, UUID clinicId, List<String> permissions) {

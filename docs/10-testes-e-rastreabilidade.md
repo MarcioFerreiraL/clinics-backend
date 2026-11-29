@@ -83,6 +83,7 @@ Os testes de integração que gravam dados rodam em transação desfeita no fim 
 | RN41–RN42 recuperar senha | `PasswordResetIntegrationTest` |
 | RN43–RN44 excluir e exportar dados | `AccountDataIntegrationTest` |
 | RN45 histórico de preço | `PriceHistoryIntegrationTest` |
+| RN46–RN47 cadastro de clínica e gestor pelo admin | `ClinicProvisioningIntegrationTest` |
 | RN32–RN34 perfil e foto | `ProfileIntegrationTest` |
 | RN35 isolamento por usuário | `BusinessRules` |
 | RN36 sem dados sensíveis | `BusinessRules` |
