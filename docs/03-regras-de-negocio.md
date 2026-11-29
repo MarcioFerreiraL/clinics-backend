@@ -90,3 +90,4 @@ Cada regra tem um identificador estável (`RN`) para ser citado em código, test
 | RN45 | O histórico de preço devolve no máximo as 10 últimas mudanças da oferta, da mais recente para a mais antiga. | Consulta |
 | RN46 | O administrador (`conta.gerenciar`) cadastra a clínica e a conta do gestor de uma vez; a conta entra por telefone e senha provisória, nasce sem CPF e nascimento e recebe o papel `CLINIC_MANAGER`. Se qualquer parte falhar, nada é gravado. | Aplicação (`AccessService`) + transação |
 | RN47 | A conta criada pelo administrador só aceita cargo de clínica (Gestor ou Atendente) e fica lotada na clínica nova; as permissões vêm do cargo, editado na matriz. | Aplicação |
+| RN48 | O gestor edita nome, descrição, endereço, bairro e contatos só da clínica em que está lotado (`clinica.editar`); avaliação, selo de verificação e horários não mudam por essa edição. | Aplicação (`ClinicAdminService`) |

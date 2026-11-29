@@ -55,6 +55,7 @@ A versão interativa fica em `/swagger-ui.html` e o contrato em `/v3/api-docs`.
 | — | `GET /me/access` | 🔒 | 200 | Cargo, clínica e permissões da conta |
 | — | `GET /admin/accounts` | 🔒 admin | 200 | Contas internas (`conta.listar`) |
 | — | `PUT /admin/accounts/{id}/position` | 🔒 admin | 204 | Troca o cargo (`conta.gerenciar`) |
+| — | `GET /clinic/me`, `PUT /clinic/me` | 🔒 gestor | 200 | Lê (`clinica.ver`) e edita (`clinica.editar`) os dados da clínica da conta; 403 sem permissão, 400 dados inválidos |
 | — | `POST /admin/clinics` | 🔒 admin | 201 | Cadastra clínica e conta do gestor (`conta.gerenciar`); 409 telefone ou e-mail repetido, 400 cargo de administrador ou senha fraca |
 | — | `GET /admin/positions` | 🔒 admin | 200 | Matriz de cargos e permissões (`permissao.gerenciar`) |
 | — | `PUT/DELETE /admin/positions/{id}/permissions/{permissionId}` | 🔒 admin | 204 | Concede ou retira permissão |

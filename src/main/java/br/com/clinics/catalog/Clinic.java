@@ -76,6 +76,18 @@ public class Clinic {
         return hours.stream().anyMatch(h -> h.covers(moment));
     }
 
+    /** Dados de contato e endereço; avaliação, verificação e horários não mudam por aqui. */
+    public void updateProfile(String name, String description, String address, String neighborhood,
+            String phoneNumber, String whatsappNumber, Instant now) {
+        this.name = name;
+        this.description = description;
+        this.address = address;
+        this.neighborhood = neighborhood;
+        this.phoneNumber = phoneNumber;
+        this.whatsappNumber = whatsappNumber;
+        this.updatedAt = now;
+    }
+
     public void updateRating(BigDecimal rating, int reviewCount, Instant now) {
         this.rating = rating;
         this.reviewCount = reviewCount;
@@ -90,15 +102,15 @@ public class Clinic {
         return name;
     }
 
-    String description() {
+    public String description() {
         return description;
     }
 
-    String address() {
+    public String address() {
         return address;
     }
 
-    String neighborhood() {
+    public String neighborhood() {
         return neighborhood;
     }
 
@@ -118,11 +130,11 @@ public class Clinic {
         return longitude == null ? null : longitude.doubleValue();
     }
 
-    String phoneNumber() {
+    public String phoneNumber() {
         return phoneNumber;
     }
 
-    String whatsappNumber() {
+    public String whatsappNumber() {
         return whatsappNumber;
     }
 
