@@ -53,7 +53,7 @@ class RbacIntegrationTest {
         // devolve a matriz ao estado do seed, caso um teste tenha falhado no meio
         jdbc.update("""
                 INSERT INTO position_permissions SELECT p.id, m.id FROM positions p, permissions m
-                WHERE (p.name = 'Administrador') OR (p.name = 'Atendente' AND m.action = 'ver')
+                WHERE (p.name = 'Administrador') OR (p.name = 'Atendente' AND (m.action = 'ver' OR (m.resource = 'exame' AND m.action = 'editar')))
                    OR (p.name = 'Gestor da clínica' AND m.resource IN ('clinica', 'exame', 'indicadores'))
                 ON CONFLICT DO NOTHING""");
     }
@@ -108,19 +108,30 @@ class RbacIntegrationTest {
     // ---------- camada 2: permissão ----------
 
     @Test
-    @DisplayName("atendente lê o painel e as ofertas, mas não edita nem desativa")
-    void attendantIsReadOnly() throws Exception {
+    @DisplayName("atendente lê o painel e edita as ofertas, mas não desativa")
+    void attendantEditsButCannotDeactivate() throws Exception {
         Staff attendant = staff("Atendente", clinicA);
         mvc.perform(get("/api/v1/clinic/me/dashboard").header("Authorization", attendant.bearer())).andExpect(status().isOk());
         mvc.perform(get("/api/v1/clinic/me/exams").header("Authorization", attendant.bearer())).andExpect(status().isOk());
 
-        UUID examTypeId = jdbc.queryForObject("SELECT id FROM exam_types LIMIT 1", UUID.class);
-        mvc.perform(post("/api/v1/clinic/me/exams").header("Authorization", attendant.bearer())
+        UUID examTypeId = jdbc.queryForObject(
+                "SELECT id FROM exam_types WHERE id NOT IN (SELECT exam_type_id FROM exams WHERE clinic_id = ?) LIMIT 1",
+                UUID.class, clinicA);
+        String json = mvc.perform(post("/api/v1/clinic/me/exams").header("Authorization", attendant.bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"exam_type_id\":\"%s\",\"price\":10.00}".formatted(examTypeId)))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
-        mvc.perform(delete("/api/v1/clinic/me/exams/" + UUID.randomUUID()).header("Authorization", attendant.bearer()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        UUID examId = UUID.fromString(mapper.readTree(json).get("id").asString());
+        try {
+            mvc.perform(put("/api/v1/clinic/me/exams/" + examId).header("Authorization", attendant.bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"exam_type_id\":\"%s\",\"price\":12.50}".formatted(examTypeId)))
+                    .andExpect(status().isOk());
+            mvc.perform(delete("/api/v1/clinic/me/exams/" + examId).header("Authorization", attendant.bearer()))
+                    .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+        } finally {
+            jdbc.update("DELETE FROM exams WHERE id = ?", examId);
+        }
     }
 
     @Test
@@ -132,7 +143,7 @@ class RbacIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         List<String> permissions = new ArrayList<>();
         mapper.readTree(json).get("permissions").forEach(n -> permissions.add(n.asString()));
-        assertThat(permissions).containsExactly("clinica.ver", "exame.ver", "indicadores.ver");
+        assertThat(permissions).containsExactlyInAnyOrder("clinica.ver", "exame.ver", "exame.editar", "indicadores.ver");
     }
 
     // ---------- camada 2: escopo ----------

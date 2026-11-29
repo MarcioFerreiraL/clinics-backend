@@ -43,7 +43,7 @@ Seed: cargos **Administrador**, **Gestor da clínica**, **Atendente**; as 9 perm
 | clinica.ver | x | x | x |
 | clinica.editar | x | x | |
 | exame.ver | x | x | x |
-| exame.editar | x | x | |
+| exame.editar | x | x | x |
 | exame.desativar | x | x | |
 | indicadores.ver | x | x | x |
 | conta.listar | x | | |

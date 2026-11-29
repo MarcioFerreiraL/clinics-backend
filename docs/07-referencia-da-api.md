@@ -28,6 +28,7 @@ A versão interativa fica em `/swagger-ui.html` e o contrato em `/v3/api-docs`.
 | UC03 | `GET /exams/search` | 🌐 | 200 | Busca e compara ofertas |
 | UC13 | `GET /neighborhoods` | 🌐 | 200 | Bairros com clínicas |
 | UC04 | `GET /exams/{id}` | 🌐 | 200 | Detalhes da oferta e da clínica |
+| UC03 | `GET /clinics/search` | 🌐 | 200 | Busca clínicas pelo nome (`query`, opcional) |
 | UC05 | `GET /clinics/{id}` | 🌐 | 200 | Perfil público, horários e exames |
 | UC07 | `POST /exams/{id}/contacts` | 🔓 | 200 | Conta o clique e devolve o link do WhatsApp com a mensagem pronta |
 | UC08 | `GET /exams/{id}/price-history` | 🌐 | 200 | Últimas mudanças de preço da oferta |

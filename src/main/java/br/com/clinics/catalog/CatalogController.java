@@ -78,6 +78,12 @@ public class CatalogController {
         return catalog.contact(id, jwt == null ? null : userId(jwt));
     }
 
+    @GetMapping("/api/v1/clinics/search")
+    @Operation(summary = "Busca clínicas pelo nome (sem caixa nem acento); sem texto, lista as melhor avaliadas")
+    List<ClinicSearchItem> searchClinics(@RequestParam(required = false) String query) {
+        return catalog.searchClinics(query).stream().map(ClinicSearchItem::from).toList();
+    }
+
     @GetMapping("/api/v1/clinics/{id}")
     @Operation(summary = "Perfil público da clínica, horários e exames")
     ClinicProfileResponse clinic(@PathVariable UUID id) {
@@ -123,6 +129,16 @@ public class CatalogController {
                     new ClinicSummary(o.clinicId(), o.clinicName(), o.neighborhood(), o.clinicRating(),
                             o.clinicVerified(), o.whatsappNumber(), o.logoUrl()),
                     o.price(), o.averagePrice(), o.preparation(), o.paymentMethods());
+        }
+    }
+
+    record ClinicSearchItem(UUID id, String name, String neighborhood, String logoUrl, BigDecimal rating,
+            int reviewCount, boolean isVerified, boolean openNow, long examsCount) {
+
+        static ClinicSearchItem from(CatalogService.ClinicSummary s) {
+            Clinic c = s.clinic();
+            return new ClinicSearchItem(c.id(), c.name(), c.neighborhood(), c.logoUrl(), c.rating(), c.reviewCount(),
+                    c.verified(), s.openNow(), s.examsCount());
         }
     }
 

@@ -68,7 +68,7 @@ Cada regra tem um identificador estável (`RN`) para ser citado em código, test
 - **Camada 1, papel:** `/clinic/**` exige `CLINIC_MANAGER` ou `ADMIN`; `/admin/**` exige `ADMIN`. Sem token, 401; papel errado, 403.
 - **Camada 2, permissão:** o cargo da conta (`internal_users` → `positions`) concede permissões `recurso.ação` (`position_permissions`). Sem a permissão, 403 `ACCESS_DENIED`. As permissões vêm do banco a cada requisição: mudar a matriz vale na hora, sem esperar o token expirar.
 - **Escopo:** Administrador (`all`) vê qualquer clínica; Gestor e Atendente (`own_clinic`) só a da lotação. Clínica fora do escopo responde 404 `CLINIC_NOT_FOUND`, sem revelar que existe.
-- **Matriz inicial:** Administrador tem as 9 permissões; Gestor tem `clinica.*`, `exame.*` e `indicadores.ver`; Atendente tem só as de leitura (`clinica.ver`, `exame.ver`, `indicadores.ver`).
+- **Matriz inicial:** Administrador tem as 9 permissões; Gestor tem `clinica.*`, `exame.*` e `indicadores.ver`; Atendente tem as de leitura (`clinica.ver`, `exame.ver`, `indicadores.ver`) e `exame.editar`, para cadastrar e editar ofertas; desativar oferta é só do Gestor.
 - Toda concessão, retirada de permissão e troca de cargo grava em `permission_audit_logs`.
 - Ninguém troca o próprio cargo, e o Administrador não perde `permissao.gerenciar`.
 
@@ -91,3 +91,4 @@ Cada regra tem um identificador estável (`RN`) para ser citado em código, test
 | RN46 | O administrador (`conta.gerenciar`) cadastra a clínica e a conta do gestor de uma vez; a conta entra por telefone e senha provisória, nasce sem CPF e nascimento e recebe o papel `CLINIC_MANAGER`. Se qualquer parte falhar, nada é gravado. | Aplicação (`AccessService`) + transação |
 | RN47 | A conta criada pelo administrador só aceita cargo de clínica (Gestor ou Atendente) e fica lotada na clínica nova; as permissões vêm do cargo, editado na matriz. | Aplicação |
 | RN48 | O gestor edita nome, descrição, endereço, bairro e contatos só da clínica em que está lotado (`clinica.editar`); avaliação, selo de verificação e horários não mudam por essa edição. | Aplicação (`ClinicAdminService`) |
+| RN49 | A busca de clínicas (`GET /clinics/search`) compara o texto com o nome da clínica, ignorando caixa e acentos; sem texto, devolve as melhor avaliadas. Traz no máximo 50 clínicas, com bairro, nota, se está aberta agora e quantos exames ativos tem. | Consulta |

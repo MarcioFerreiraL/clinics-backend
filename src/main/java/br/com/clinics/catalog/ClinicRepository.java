@@ -21,6 +21,15 @@ public interface ClinicRepository extends JpaRepository<Clinic, UUID> {
             GROUP BY neighborhood ORDER BY unaccent(lower(neighborhood))""", nativeQuery = true)
     List<NeighborhoodRow> findNeighborhoods();
 
+    /** Busca sem acento pelo nome da clínica (padrão LIKE já escapado); sem padrão, lista todas. Melhor nota primeiro. */
+    @Query(value = """
+            SELECT c.id FROM clinics c
+            WHERE CAST(:pattern AS varchar) IS NULL
+               OR unaccent(lower(c.name)) LIKE unaccent(lower(CAST(:pattern AS varchar))) ESCAPE '!'
+            ORDER BY c.rating DESC, unaccent(lower(c.name))
+            LIMIT 50""", nativeQuery = true)
+    List<UUID> searchIdsByName(String pattern);
+
     interface NeighborhoodRow {
 
         String getName();

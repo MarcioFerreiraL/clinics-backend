@@ -9,7 +9,10 @@ import java.time.Clock;
 import java.time.ZonedDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import br.com.clinics.common.ApiException;
 import br.com.clinics.common.Page;
@@ -35,6 +38,10 @@ public class CatalogService {
     }
 
     record Contact(String whatsappUrl) {
+    }
+
+    /** Clínica no resultado da busca por nome, com o que a lista precisa mostrar. */
+    record ClinicSummary(Clinic clinic, boolean openNow, long examsCount) {
     }
 
     record Neighborhood(String name, int clinicsCount) {
@@ -110,6 +117,16 @@ public class CatalogService {
                 + URLEncoder.encode(message, StandardCharsets.UTF_8).replace("+", "%20");
         contacts.save(new ContactEvent(examId, userId, offer.price(), BigDecimal.ZERO, clock.instant()));
         return new Contact(url);
+    }
+
+    /** Clínicas cujo nome contém o texto (sem caixa nem acento), até 50; sem texto, as melhor avaliadas. */
+    @Transactional(readOnly = true)
+    public List<ClinicSummary> searchClinics(String text) {
+        List<UUID> ids = clinics.searchIdsByName(isBlank(text) ? null : "%" + escapeLike(text.strip()) + "%");
+        Map<UUID, Clinic> byId = clinics.findAllById(ids).stream().collect(Collectors.toMap(Clinic::id, Function.identity()));
+        return ids.stream().map(byId::get).filter(c -> c != null)
+                .map(c -> new ClinicSummary(c, isOpenNow(c), exams.countByClinicIdAndAvailableTrue(c.id())))
+                .toList();
     }
 
     @Transactional(readOnly = true)
