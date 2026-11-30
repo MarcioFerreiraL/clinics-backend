@@ -79,7 +79,7 @@ public class CatalogService {
 
         // Poucas ofertas por cidade: filtrar, ordenar e paginar em memória mantém as regras simples.
         List<Offer> items = exams.searchOffers(cat == null ? null : cat.name(),
-                        query == null ? null : "%" + escapeLike(query) + "%", query)
+                        query == null ? null : "%" + escapeLike(query) + "%")
                 .stream()
                 .map(Offer::from)
                 .filter(o -> wantedNeighborhood == null || (o.neighborhood() != null && fold(o.neighborhood()).equals(wantedNeighborhood)))

@@ -74,15 +74,6 @@ class SeedDataConsistencyIntegrationTest {
     }
 
     @Test
-    @DisplayName("RN39 · todo tipo de exame tem apelidos populares")
-    void everyExamTypeHasAliases() {
-        List<String> without = jdbc.queryForList("""
-                SELECT t.name FROM exam_types t
-                WHERE NOT EXISTS (SELECT 1 FROM exam_type_aliases a WHERE a.exam_type_id = t.id)""", String.class);
-        assertThat(without).isEmpty();
-    }
-
-    @Test
     @DisplayName("RN09 · todo tipo de exame é oferecido por pelo menos uma clínica")
     void everyExamTypeHasAnOffer() {
         assertThat(count("""

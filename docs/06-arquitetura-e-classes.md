@@ -62,7 +62,7 @@ Todas as rotas da API ficam sob `/api/v1`. A referência completa está em `07-r
 | Telefone, CPF, senha, e-mail, data de nascimento, foto (RN01–RN03, RN32–RN34, RN37) | `UserService` (seção "regras de formato") |
 | Login sem revelar se o telefone existe (RN06) e JWT com `sub`, `role` e `exp` (RN07) | `UserService.login` e `issueToken` |
 | Preço médio local (RN14) | SQL `OFFERS` em `ExamRepository` e record `Offer` em `CatalogService` |
-| Busca sem acento e por apelido (RN16, RN39), filtros, ordenação e paginação (RN17, RN21) | `CatalogService.search` |
+| Busca sem acento (RN16), filtros, ordenação e paginação (RN17, RN21) | `CatalogService.search` |
 | "Aberta agora" (RN22) | `OperatingHours.covers` |
 | Link do WhatsApp e contagem do clique (RN28, RN29) | `CatalogService.contact` |
 | Código de recuperação de senha: 6 dígitos, 30 min, uso único (RN41, RN42) | `PasswordResetService` |

@@ -42,7 +42,6 @@ erDiagram
     EXAM ||--o{ PRICE_HISTORY : "tem"
     EXAM ||--o{ CONTACT_EVENT : "motiva"
     EXAM ||--o{ EXAM_VIEW_EVENT : "recebe aberturas"
-    EXAM_TYPE ||--o{ EXAM_TYPE_ALIAS : "tem nomes populares"
     USER |o--o| CLINIC : administra
 ```
 
@@ -110,12 +109,6 @@ erDiagram
         timestamptz created_at
     }
 
-    exam_type_aliases {
-        uuid id PK
-        uuid exam_type_id FK
-        varchar alias
-    }
-
     exams {
         uuid id PK
         uuid clinic_id FK
@@ -171,7 +164,6 @@ erDiagram
     clinics ||--o{ clinic_operating_hours : "clinic_id"
     clinics ||--o{ exams : "clinic_id"
     exam_types ||--o{ exams : "exam_type_id"
-    exam_types ||--o{ exam_type_aliases : "exam_type_id"
     users ||--o{ favorites : "user_id"
     exam_types ||--o{ favorites : "exam_type_id"
     clinics ||--o{ reviews : "clinic_id"
@@ -299,8 +291,10 @@ O modelo está na **3ª forma normal**, com uma desnormalização deliberada (D6
 | V12 | `V12__password_reset_tokens.sql` | `password_reset_tokens` (recuperar senha) |
 | V13 | `V13__consents.sql` | `consents` (aceite dos termos, LGPD) |
 | V14 | `V14__data_requests.sql` | `data_requests` (pedidos de exportação e exclusão) |
+| V15 | `V15__attendant_edits_exams.sql` | O atendente passa a editar as ofertas |
+| V16 | `V16__drop_exam_type_aliases.sql` | Remove a tabela criada na V9 (a busca olha só o nome do exame) |
 
-O banco tem **14 tabelas de domínio** (as 3 últimas vieram na Entrega 3: `password_reset_tokens`, `consents`, `data_requests`): `users`, `clinics`, `clinic_operating_hours`, `exam_types`, `exam_type_aliases`, `exams`, `favorites`, `reviews`, `price_history`, `contact_events` e `exam_view_events`. As aberturas são eventos por requisição bem-sucedida a `GET /exams/{id}`, não usuários únicos; contatos são contados por solicitação de redirecionamento ao WhatsApp.
+O banco tem **13 tabelas de domínio** (as 3 últimas vieram na Entrega 3: `password_reset_tokens`, `consents`, `data_requests`): `users`, `clinics`, `clinic_operating_hours`, `exam_types`, `exams`, `favorites`, `reviews`, `price_history`, `contact_events` e `exam_view_events`. As aberturas são eventos por requisição bem-sucedida a `GET /exams/{id}`, não usuários únicos; contatos são contados por solicitação de redirecionamento ao WhatsApp.
 
 `price_history` recebe uma linha por oferta no seed e uma nova linha quando a clínica altera o preço.
 

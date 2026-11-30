@@ -61,8 +61,8 @@ class PatientJourneyIntegrationTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         String bearer = "Bearer " + login.get("token").asString();
 
-        // RF03 + RF04 · busca por nome popular, com média local
-        JsonNode search = json(mvc.perform(get("/api/v1/exams/search").param("query", "ultrassom de barriga")
+        // RF03 + RF04 · busca pelo nome do exame, com média local
+        JsonNode search = json(mvc.perform(get("/api/v1/exams/search").param("query", "ultrassom abdominal")
                         .param("sort_by", "price")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(5)).andExpect(jsonPath("$.data[0].average_price").value(118.00))
                 .andReturn().getResponse().getContentAsString());
@@ -135,7 +135,7 @@ class PatientJourneyIntegrationTest {
     @Test
     @DisplayName("Visitante · busca, compara e abre o WhatsApp sem conta")
     void visitorJourney() throws Exception {
-        JsonNode search = json(mvc.perform(get("/api/v1/exams/search").param("query", "colesterol"))
+        JsonNode search = json(mvc.perform(get("/api/v1/exams/search").param("query", "lipidograma"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         String examId = search.get("data").get(0).get("id").asString();
 

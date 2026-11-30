@@ -33,17 +33,13 @@ public interface ExamRepository extends JpaRepository<Exam, UUID> {
             SELECT * FROM offers
             """;
 
-    /** Busca sem acento pelo nome do exame ou pelos nomes populares (apelidos). */
+    /** Busca sem acento pelo nome do exame. */
     @Query(value = OFFERS + """
             WHERE (CAST(:category AS varchar) IS NULL OR category = CAST(:category AS varchar))
               AND (CAST(:pattern AS varchar) IS NULL
-                   OR unaccent(lower("examName")) LIKE unaccent(lower(CAST(:pattern AS varchar))) ESCAPE '!'
-                   OR EXISTS (SELECT 1 FROM exam_type_aliases a
-                              WHERE a.exam_type_id = offers."examTypeId"
-                                AND (unaccent(lower(a.alias)) LIKE unaccent(lower(CAST(:pattern AS varchar))) ESCAPE '!'
-                                     OR unaccent(lower(CAST(:text AS varchar))) LIKE '%' || unaccent(lower(a.alias)) || '%')))
+                   OR unaccent(lower("examName")) LIKE unaccent(lower(CAST(:pattern AS varchar))) ESCAPE '!')
             """, nativeQuery = true)
-    List<OfferRow> searchOffers(String category, String pattern, String text);
+    List<OfferRow> searchOffers(String category, String pattern);
 
     @Query(value = OFFERS + " WHERE \"examId\" = :id", nativeQuery = true)
     Optional<OfferRow> findOffer(UUID id);

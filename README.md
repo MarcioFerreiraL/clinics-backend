@@ -105,7 +105,7 @@ Base: `/api/v1`. Acesso: 🌐 público, 🔓 token opcional, 🔒 exige token. E
 
 ## Banco de dados
 
-Catorze tabelas de domínio, versionadas em `src/main/resources/db/migration`: `users`, `clinics`, `clinic_operating_hours`, `exam_types`, `exam_type_aliases`, `exams`, `favorites`, `reviews`, `price_history`, `contact_events`, `exam_view_events`, `password_reset_tokens`, `consents` e `data_requests`. O diagrama entidade-relacionamento, o dicionário de dados e as decisões de modelagem estão em [`docs/05-modelo-de-dados.md`](docs/05-modelo-de-dados.md).
+Treze tabelas de domínio, versionadas em `src/main/resources/db/migration`: `users`, `clinics`, `clinic_operating_hours`, `exam_types`, `exams`, `favorites`, `reviews`, `price_history`, `contact_events`, `exam_view_events`, `password_reset_tokens`, `consents` e `data_requests`. O diagrama entidade-relacionamento, o dicionário de dados e as decisões de modelagem estão em [`docs/05-modelo-de-dados.md`](docs/05-modelo-de-dados.md).
 
 ```mermaid
 erDiagram
@@ -120,7 +120,6 @@ erDiagram
     exams ||--o{ price_history : tem
     exams ||--o{ contact_events : motiva
     exams ||--o{ exam_view_events : recebe
-    exam_types ||--o{ exam_type_aliases : apelidos
 ```
 
 ## Documentação

@@ -6,11 +6,10 @@ export const BASE = __ENV.BASE_URL || 'http://localhost:8091';
 export const API = `${BASE}/api/v1`;
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
-// Termos reais de busca: nome clínico, nome popular e frases, como o paciente digita.
+// Termos reais de busca: nome do exame ou parte dele.
 export const QUERIES = [
-  'hemograma', 'ultrassom abdominal', 'raio x', 'colesterol', 'diabetes', 'esteira', 'chapa do braço',
-  'ecografia', 'eletro', 'preventivo', 'pediatra', 'exame de sangue', 'quero fazer exame de colesterol',
-  'tireoide', 'gravidez', 'pressão alta', 'consulta', '',
+  'hemograma', 'ultrassom abdominal', 'raio-x', 'lipidograma', 'glicemia', 'ergométrico',
+  'ultrassom', 'eletrocardiograma', 'consulta', 'pediatria', '',
 ];
 export const CATEGORIES = ['', 'Sangue', 'Raio-X', 'Consultas', 'Cardio', 'Ultrassom'];
 export const SORTS = ['price', 'rating', 'name'];

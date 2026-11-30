@@ -86,7 +86,7 @@ sequenceDiagram
     P->>C: GET /exams/search?query&category&sort_by&neighborhood&min_price&max_price&min_rating
     C->>S: search(...)
     S->>S: valida categoria, ordenação e faixas
-    S->>DB: SQL OFFERS + filtro de texto e apelidos (unaccent)
+    S->>DB: SQL OFFERS + filtro de texto (unaccent)
     Note over DB: função de janela calcula AVG por tipo de exame
     DB-->>S: ofertas com average_price
     S->>S: filtra por bairro, preço e nota

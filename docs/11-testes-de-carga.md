@@ -30,7 +30,7 @@ Os resultados (JSON) ficam em `loadtest/results/` (fora do Git). No GitHub: **Ac
 | `soak` | 20 usuários por 10 min ou mais | busca p95 < 300 ms; memória sem crescer |
 | `latency` | 5 usuários só lendo, via domínio público | erro < 1%, busca p95 < 500 ms (inclui rede) |
 
-A busca usa termos reais, incluindo nomes populares ("colesterol", "chapa do braço") e frases, com filtros aleatórios de bairro, preço e nota.
+A busca usa termos reais, nomes de exames ou parte deles, com filtros aleatórios de bairro, preço e nota.
 
 ## Resultados (13/10/2026)
 

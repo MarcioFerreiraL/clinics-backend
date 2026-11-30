@@ -92,7 +92,7 @@ O token tem as claims `sub` (id do usuário), `role`, `iat` e `exp`.
 
 | Parâmetro | Tipo | Observação |
 |---|---|---|
-| `query` | texto | Nome clínico ou popular ("colesterol", "esteira", "chapa do braço"); ignora caixa e acentos; `%` e `_` são texto literal |
+| `query` | texto | Nome do exame ou parte dele; ignora caixa e acentos; `%` e `_` são texto literal |
 | `category` | texto | `Sangue`, `Raio-X`, `Consultas`, `Cardio` ou `Ultrassom` |
 | `sort_by` | texto | `price` (padrão), `rating` ou `name` |
 | `neighborhood` | texto | Bairro da clínica; ignora caixa e acentos |
