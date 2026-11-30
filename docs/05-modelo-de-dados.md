@@ -9,16 +9,19 @@ Este documento é a base das migrações Flyway. **Nenhuma tabela é criada sem 
 | D1 | **Catálogo `exam_types` separado da oferta `exams`.** | A comparação exige saber que "Hemograma" da clínica A e "Hemograma Completo" da clínica B são o mesmo exame. Comparar por texto livre quebra com qualquer variação de grafia. Com o catálogo, a busca agrupa por tipo e a média local é exata (RN09, RN14). |
 | D2 | **`favorites` aponta para `exam_types`.** | O paciente quer acompanhar "o menor preço de Hemograma", não uma oferta específica (RN23). |
 | D3 | **Horários em `clinic_operating_hours`** (um intervalo por dia da semana). | Permite calcular "aberto agora" e "atende hoje" (RN22). Um texto livre não permite. |
-| D4 | **`price_history` registra cada mudança de preço.** | Base do gráfico de evolução e do alerta de queda. Tabela *append-only*. |
-| D5 | **`contact_events` guarda `price_at_contact` e `estimated_savings`.** | A economia é um fato histórico. Se o preço mudar depois, o total economizado não pode mudar. |
+| D4 | **`price_history` registra cada mudança de preço.** | Base da lista de histórico de preço no detalhe do exame (UC08). Tabela *append-only*. |
+| D5 | **`contact_events` só conta os cliques no WhatsApp.** | Alimenta o painel da clínica. `estimated_savings` ficou na tabela, sempre 0; a economia deixou de existir no produto. |
 | D6 | **Desnormalização controlada** de `clinics.rating` e `clinics.review_count`. | A listagem lê a nota em toda busca; recalcular por `AVG()` a cada leitura é caro. Mantida na mesma transação da avaliação (RN27). |
 | D7 | **Chaves primárias UUID** geradas pelo banco. | Não expõe contagem de registros nem permite adivinhar ids sequenciais (reduz risco de IDOR). |
 | D8 | **Dinheiro em `NUMERIC(10,2)`**, nunca `FLOAT`. | Evita erro de arredondamento binário (RN11). |
 | D9 | **Datas em `TIMESTAMPTZ` (UTC).** A conversão para `America/Recife` é feita na aplicação. | Evita ambiguidade de fuso e horário de verão. |
 | D10 | **Enums como `VARCHAR` + `CHECK`**, não tipo `ENUM` do PostgreSQL. | Alterar `ENUM` exige migração mais invasiva; `CHECK` troca com um `ALTER`. |
-| D11 | **Distância calculada com Haversine em SQL**, sem PostGIS. | Para ≤ 5 mil ofertas em uma cidade, o custo é irrelevante. PostGIS fica como evolução se houver escala regional. |
+| D11 | **Sem cálculo de distância.** | Removido da busca e do detalhe; `latitude` e `longitude` seguem na clínica só para o mapa. |
 | D12 | **Sem exclusão física de avaliações e contatos de usuários**: `ON DELETE SET NULL` em `contact_events.user_id`. | Preserva métricas agregadas após a exclusão de conta (RF20). |
-| D13 | **Tabela de refresh token fica para a Entrega 3.** | A sessão de 1 h basta para a Entrega 2. |
+| D13 | **Sem refresh token.** | Não é requisito da avaliação; a biometria só desbloqueia o token salvo no aparelho. |
+| D15 | **`password_reset_tokens` guarda só o hash do código.** | Código de 6 dígitos, 30 minutos, uso único (UC14). |
+| D16 | **`consents` registra o aceite dos termos (tipo, versão, data).** | LGPD no cadastro (UC01). |
+| D17 | **`data_requests` registra exportações e exclusões de dados.** | `ON DELETE SET NULL`: o pedido sobrevive à exclusão da conta, sem identificá-la (UC15 e UC16). |
 | D14 | **A oferta pode substituir a descrição genérica do catálogo.** | Cada clínica apresenta a descrição do seu próprio serviço sem quebrar a comparação por tipo de exame. |
 | D15 | **Aberturas de detalhes ficam em `exam_view_events`.** | Permite medir visualizações anônimas e autenticadas por clínica sem contar consultas da busca como abertura. |
 
@@ -39,7 +42,6 @@ erDiagram
     EXAM ||--o{ PRICE_HISTORY : "tem"
     EXAM ||--o{ CONTACT_EVENT : "motiva"
     EXAM ||--o{ EXAM_VIEW_EVENT : "recebe aberturas"
-    EXAM_TYPE ||--o{ EXAM_TYPE_ALIAS : "tem nomes populares"
     USER |o--o| CLINIC : administra
 ```
 
@@ -107,12 +109,6 @@ erDiagram
         timestamptz created_at
     }
 
-    exam_type_aliases {
-        uuid id PK
-        uuid exam_type_id FK
-        varchar alias
-    }
-
     exams {
         uuid id PK
         uuid clinic_id FK
@@ -168,7 +164,6 @@ erDiagram
     clinics ||--o{ clinic_operating_hours : "clinic_id"
     clinics ||--o{ exams : "clinic_id"
     exam_types ||--o{ exams : "exam_type_id"
-    exam_types ||--o{ exam_type_aliases : "exam_type_id"
     users ||--o{ favorites : "user_id"
     exam_types ||--o{ favorites : "exam_type_id"
     clinics ||--o{ reviews : "clinic_id"
@@ -199,9 +194,12 @@ erDiagram
 | `favorites` | PK `(user_id, exam_type_id)` | RN23: idempotência e unicidade |
 | `reviews` | `UNIQUE (user_id, clinic_id)`, `CHECK (rating BETWEEN 1 AND 5)` | RN25, RN26 |
 | `reviews` | índice `(clinic_id, created_at DESC)` | Listagem de avaliações |
-| `price_history` | índice `(exam_id, recorded_at DESC)` | Gráfico e último preço |
-| `contact_events` | índice `(created_at DESC)` e `(exam_id, created_at DESC)` | Ranking da semana |
-| `contact_events` | índice `(user_id)` | Total economizado |
+| `price_history` | índice `(exam_id, recorded_at DESC)` | Lista de histórico e último preço |
+| `contact_events` | índice `(created_at DESC)` e `(exam_id, created_at DESC)` | Cliques por clínica e período (painel da clínica) |
+| `contact_events` | índice `(user_id)` | Vínculo com o paciente |
+| `password_reset_tokens` | `UNIQUE (token_hash)`, índice `(user_id)` | UC14 |
+| `consents` | `UNIQUE (user_id, type, version)` | UC01 (LGPD) |
+| `data_requests` | `CHECK (type IN ('EXPORT','DELETE'))`, índice `(user_id)` | UC15 e UC16 |
 | `exam_view_events` | índice `(exam_id, created_at DESC)` | Contagem de aberturas por clínica e período |
 
 **Extensões:** `unaccent` (busca sem acento, RN16) e `pgcrypto` ou `gen_random_uuid()` nativo (PostgreSQL ≥ 13).
@@ -231,7 +229,7 @@ erDiagram
 | description | text | sim | |
 | address, neighborhood | varchar | não, sim | |
 | city, state | varchar, char(2) | não | padrão Surubim, PE |
-| latitude, longitude | numeric(9,6) | sim | usados na distância |
+| latitude, longitude | numeric(9,6) | sim | usados no mapa |
 | phone_number | varchar(20) | sim | |
 | whatsapp_number | varchar(15) | não | só dígitos |
 | logo_url | varchar(500) | sim | |
@@ -254,29 +252,21 @@ erDiagram
 
 ## 6. Consultas críticas
 
-**Comparação de um exame (UC03):** ofertas do tipo, com média e distância.
+**Comparação de um exame (UC03):** ofertas do tipo, com a média de preço.
 
 ```sql
 SELECT e.id, c.name, e.price,
-       AVG(e.price) OVER () AS avg_price,
-       6371 * 2 * ASIN(SQRT(
-         POWER(SIN(RADIANS(c.latitude - :lat) / 2), 2) +
-         COS(RADIANS(:lat)) * COS(RADIANS(c.latitude)) *
-         POWER(SIN(RADIANS(c.longitude - :lng) / 2), 2))) AS distance_km
+       AVG(e.price) OVER (PARTITION BY e.exam_type_id) AS average_price
 FROM exams e JOIN clinics c ON c.id = e.clinic_id
 WHERE e.exam_type_id = :type AND e.available
 ORDER BY e.price;
 ```
 
-**Em alta (UC06):** contatos dos últimos 7 dias por tipo.
+**Histórico de preço (UC08):** as 10 últimas mudanças da oferta.
 
 ```sql
-SELECT t.id, t.name, COUNT(*) AS contacts, MIN(e.price) AS min_price
-FROM contact_events ce
-JOIN exams e ON e.id = ce.exam_id
-JOIN exam_types t ON t.id = e.exam_type_id
-WHERE ce.created_at >= now() - interval '7 days'
-GROUP BY t.id, t.name ORDER BY contacts DESC LIMIT 5;
+SELECT price, recorded_at FROM price_history
+WHERE exam_id = :exam ORDER BY recorded_at DESC LIMIT 10;
 ```
 
 ## 7. Normalização
@@ -297,8 +287,14 @@ O modelo está na **3ª forma normal**, com uma desnormalização deliberada (D6
 | V8 | `V8__surubim_demo_clinics.sql` | Clínicas de demonstração ambientadas em Surubim, com nomes e bairros alterados |
 | V9 | `V9__exam_type_aliases.sql` | Tabela `exam_type_aliases` com os nomes populares dos exames |
 | V10 | `V10__clinic_management_and_exam_views.sql` | Descrição por oferta, vínculo único de gerente e eventos de abertura dos detalhes |
+| V11 | `V11__rbac.sql` | Cargos, permissões, contas internas e auditoria (ver 8.1) |
+| V12 | `V12__password_reset_tokens.sql` | `password_reset_tokens` (recuperar senha) |
+| V13 | `V13__consents.sql` | `consents` (aceite dos termos, LGPD) |
+| V14 | `V14__data_requests.sql` | `data_requests` (pedidos de exportação e exclusão) |
+| V15 | `V15__attendant_edits_exams.sql` | O atendente passa a editar as ofertas |
+| V16 | `V16__drop_exam_type_aliases.sql` | Remove a tabela criada na V9 (a busca olha só o nome do exame) |
 
-O banco tem **11 tabelas de domínio**: `users`, `clinics`, `clinic_operating_hours`, `exam_types`, `exam_type_aliases`, `exams`, `favorites`, `reviews`, `price_history`, `contact_events` e `exam_view_events`. As aberturas são eventos por requisição bem-sucedida a `GET /exams/{id}`, não usuários únicos; contatos são contados por solicitação de redirecionamento ao WhatsApp.
+O banco tem **13 tabelas de domínio** (as 3 últimas vieram na Entrega 3: `password_reset_tokens`, `consents`, `data_requests`): `users`, `clinics`, `clinic_operating_hours`, `exam_types`, `exams`, `favorites`, `reviews`, `price_history`, `contact_events` e `exam_view_events`. As aberturas são eventos por requisição bem-sucedida a `GET /exams/{id}`, não usuários únicos; contatos são contados por solicitação de redirecionamento ao WhatsApp.
 
 `price_history` recebe uma linha por oferta no seed e uma nova linha quando a clínica altera o preço.
 

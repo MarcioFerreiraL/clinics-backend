@@ -1,6 +1,5 @@
 package br.com.clinics.engagement;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -12,15 +11,12 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface FavoriteRepository extends JpaRepository<Favorite, Favorite.Id> {
 
-    /** Favoritos do usuário com o menor preço atual entre as clínicas, do mais recente para o mais antigo. */
+    /** Favoritos do usuário, do mais recente para o mais antigo. */
     @Query("""
             SELECT t.id AS examTypeId, t.name AS name, t.slug AS slug, t.category AS category,
-                   min(e.price) FILTER (WHERE e.available) AS minPrice,
-                   count(e) FILTER (WHERE e.available) AS offersCount,
                    f.createdAt AS favoritedAt
             FROM Favorite f
             JOIN ExamType t ON t.id = f.id.examTypeId
-            LEFT JOIN Exam e ON e.examTypeId = t.id
             WHERE f.id.userId = :userId
             GROUP BY t.id, t.name, t.slug, t.category, f.createdAt
             ORDER BY f.createdAt DESC, t.name""")
@@ -48,10 +44,6 @@ public interface FavoriteRepository extends JpaRepository<Favorite, Favorite.Id>
         String getSlug();
 
         String getCategory();
-
-        BigDecimal getMinPrice();
-
-        long getOffersCount();
 
         Instant getFavoritedAt();
     }

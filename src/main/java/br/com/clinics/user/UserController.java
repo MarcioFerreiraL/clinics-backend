@@ -32,9 +32,13 @@ import static br.com.clinics.common.SecurityConfig.userId;
 public class UserController {
 
     private final UserService users;
+    private final PasswordResetService passwordReset;
+    private final AccountDataService accountData;
 
-    public UserController(UserService users) {
+    public UserController(UserService users, PasswordResetService passwordReset, AccountDataService accountData) {
         this.users = users;
+        this.passwordReset = passwordReset;
+        this.accountData = accountData;
     }
 
     @PostMapping("/api/v1/auth/register")
@@ -42,7 +46,7 @@ public class UserController {
     @Operation(summary = "Cadastra um paciente")
     AuthResponse register(@Valid @RequestBody RegisterRequest request) {
         User user = users.register(request.fullName(), request.phone(), request.cpf(), request.email(),
-                request.birthDate(), request.password());
+                request.birthDate(), request.password(), Boolean.TRUE.equals(request.acceptedTerms()));
         return authResponse(user);
     }
 
@@ -50,6 +54,20 @@ public class UserController {
     @Operation(summary = "Entra com telefone e senha")
     AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authResponse(users.login(request.phone(), request.password()));
+    }
+
+    @PostMapping("/api/v1/auth/forgot-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Pede um código para redefinir a senha (resposta igual exista ou não a conta)")
+    void forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordReset.request(request.phone());
+    }
+
+    @PostMapping("/api/v1/auth/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Redefine a senha com o código recebido")
+    void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordReset.reset(request.code(), request.newPassword());
     }
 
     @GetMapping("/api/v1/me")
@@ -74,6 +92,21 @@ public class UserController {
         return ProfileResponse.from(users.changeAvatar(userId(jwt), file.getBytes()));
     }
 
+    @GetMapping("/api/v1/me/data")
+    @SecurityRequirement(name = "bearer-jwt")
+    @Operation(summary = "LGPD: exporta todos os dados do titular")
+    java.util.Map<String, Object> exportData(@AuthenticationPrincipal Jwt jwt) {
+        return accountData.export(userId(jwt));
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/api/v1/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @SecurityRequirement(name = "bearer-jwt")
+    @Operation(summary = "LGPD: exclui a própria conta (exige a senha)")
+    void deleteAccount(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody DeleteAccountRequest request) {
+        accountData.delete(userId(jwt), request.password());
+    }
+
     @PutMapping("/api/v1/me/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @SecurityRequirement(name = "bearer-jwt")
@@ -94,7 +127,8 @@ public class UserController {
             @NotBlank(message = "Informe seu CPF.") String cpf,
             @NotBlank(message = "Informe seu e-mail.") @Size(max = 255, message = "E-mail muito longo.") String email,
             @NotNull(message = "Informe sua data de nascimento.") LocalDate birthDate,
-            @NotBlank(message = "Informe uma senha.") String password) {
+            @NotBlank(message = "Informe uma senha.") String password,
+            Boolean acceptedTerms) {
     }
 
     record LoginRequest(
@@ -107,6 +141,17 @@ public class UserController {
             @NotBlank(message = "Informe seu nome completo.") @Size(max = 120, message = "Nome muito longo.") String fullName,
             @Size(max = 255, message = "E-mail muito longo.") String email,
             LocalDate birthDate) {
+    }
+
+    record ForgotPasswordRequest(@NotBlank(message = "Informe seu celular.") String phone) {
+    }
+
+    record ResetPasswordRequest(
+            @NotBlank(message = "Informe o código.") String code,
+            @NotBlank(message = "Informe a nova senha.") String newPassword) {
+    }
+
+    record DeleteAccountRequest(@NotBlank(message = "Informe sua senha.") String password) {
     }
 
     record ChangePasswordRequest(

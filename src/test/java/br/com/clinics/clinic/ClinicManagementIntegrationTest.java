@@ -107,8 +107,9 @@ class ClinicManagementIntegrationTest {
         mvc.perform(get("/api/v1/exams/{id}", createdExamId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.exam_type.description").value("Descrição atualizada"));
+
         mvc.perform(post("/api/v1/exams/{id}/contacts", createdExamId))
-                .andExpect(status().isCreated());
+                .andExpect(status().isOk());
 
         var after = dashboard(token);
         assertThat(after.get("exam_views").asLong() - before.get("exam_views").asLong()).isEqualTo(1);

@@ -3,6 +3,7 @@ package br.com.clinics.catalog;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,9 +52,40 @@ public class Clinic {
     protected Clinic() {
     }
 
+    /** Clínica nova, ainda sem avaliações nem horários; cidade e estado seguem o padrão do app (Surubim, PE). */
+    public static Clinic create(String name, String description, String address, String neighborhood,
+            String whatsappNumber, String phoneNumber, Instant now) {
+        Clinic c = new Clinic();
+        c.id = UUID.randomUUID();
+        c.name = name;
+        c.description = description;
+        c.address = address;
+        c.neighborhood = neighborhood;
+        c.city = "Surubim";
+        c.state = "PE";
+        c.whatsappNumber = whatsappNumber;
+        c.phoneNumber = phoneNumber;
+        c.rating = BigDecimal.ZERO;
+        c.updatedAt = now;
+        c.hours = new ArrayList<>();
+        return c;
+    }
+
     /** Aberta se o momento cai em algum intervalo do dia. */
     boolean isOpenAt(ZonedDateTime moment) {
         return hours.stream().anyMatch(h -> h.covers(moment));
+    }
+
+    /** Dados de contato e endereço; avaliação, verificação e horários não mudam por aqui. */
+    public void updateProfile(String name, String description, String address, String neighborhood,
+            String phoneNumber, String whatsappNumber, Instant now) {
+        this.name = name;
+        this.description = description;
+        this.address = address;
+        this.neighborhood = neighborhood;
+        this.phoneNumber = phoneNumber;
+        this.whatsappNumber = whatsappNumber;
+        this.updatedAt = now;
     }
 
     public void updateRating(BigDecimal rating, int reviewCount, Instant now) {
@@ -70,15 +102,15 @@ public class Clinic {
         return name;
     }
 
-    String description() {
+    public String description() {
         return description;
     }
 
-    String address() {
+    public String address() {
         return address;
     }
 
-    String neighborhood() {
+    public String neighborhood() {
         return neighborhood;
     }
 
@@ -98,11 +130,11 @@ public class Clinic {
         return longitude == null ? null : longitude.doubleValue();
     }
 
-    String phoneNumber() {
+    public String phoneNumber() {
         return phoneNumber;
     }
 
-    String whatsappNumber() {
+    public String whatsappNumber() {
         return whatsappNumber;
     }
 

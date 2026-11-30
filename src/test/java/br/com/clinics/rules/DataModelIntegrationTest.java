@@ -61,7 +61,7 @@ class DataModelIntegrationTest {
         List<String> tables = jdbc.queryForList(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'", String.class);
         assertThat(tables).contains("users", "clinics", "clinic_operating_hours", "exam_types", "exams", "favorites",
-                "reviews", "price_history", "contact_events", "exam_type_aliases", "flyway_schema_history");
+                "reviews", "price_history", "contact_events", "flyway_schema_history");
     }
 
     @Test
@@ -331,14 +331,6 @@ class DataModelIntegrationTest {
     void priceHistoryCannotBeNegative() {
         UUID e = exam(clinic("Clínica Hist"), examType("Exame Hist", "exame-hist", "SANGUE"), "10.00");
         assertRejected(() -> jdbc.update("INSERT INTO price_history (exam_id, price) VALUES (?, -5)", e));
-    }
-
-    @Test
-    @DisplayName("RN39 · apelido não se repete dentro do mesmo tipo de exame")
-    void aliasIsUniquePerExamType() {
-        UUID t = examType("Exame Apelido", "exame-apelido", "SANGUE");
-        jdbc.update("INSERT INTO exam_type_aliases (exam_type_id, alias) VALUES (?, 'sangue geral')", t);
-        assertRejected(() -> jdbc.update("INSERT INTO exam_type_aliases (exam_type_id, alias) VALUES (?, 'sangue geral')", t));
     }
 
     @Test

@@ -23,14 +23,14 @@ Os resultados (JSON) ficam em `loadtest/results/` (fora do Git). No GitHub: **Ac
 
 | Cenário | Perfil | Critério de aprovação |
 |---|---|---|
-| `smoke` | 1 usuário percorre busca, detalhe, cadastro, perfil e economia | 0% de erro, p95 < 500 ms |
-| `load` | Visitantes navegam (busca 60%, detalhe, clínica, em alta, bairros) e pacientes autenticados favoritam, contatam e veem economia | erro < 1%, busca/detalhe/clínica p95 < 300 ms, p99 da busca < 800 ms |
+| `smoke` | 1 usuário percorre busca, detalhe, cadastro e perfil | 0% de erro, p95 < 500 ms |
+| `load` | Visitantes navegam (busca 60%, detalhe, clínica, bairros) e pacientes autenticados favoritam e contatam | erro < 1%, busca/detalhe/clínica p95 < 300 ms, p99 da busca < 800 ms |
 | `stress` | Taxa de requisições de 50 até 1.600/s, sem pausas | erro < 5%, p95 < 1,5 s (observação: busca o limite) |
 | `spike` | 10 → 150 usuários em 10 s, depois volta a 10 | erro < 5%; a latência volta ao normal |
 | `soak` | 20 usuários por 10 min ou mais | busca p95 < 300 ms; memória sem crescer |
 | `latency` | 5 usuários só lendo, via domínio público | erro < 1%, busca p95 < 500 ms (inclui rede) |
 
-A busca usa termos reais, incluindo nomes populares ("colesterol", "chapa do braço") e frases, com filtros aleatórios de bairro, preço e nota.
+A busca usa termos reais, nomes de exames ou parte deles, com filtros aleatórios de bairro, preço e nota.
 
 ## Resultados (13/10/2026)
 

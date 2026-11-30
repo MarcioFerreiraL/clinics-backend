@@ -54,7 +54,7 @@ public final class TestUsers {
 
     /** Corpo completo de cadastro, com CPF, e-mail e nascimento válidos e únicos. */
     public static String registrationJson(String name, String phone, String password) {
-        return "{\"full_name\":\"%s\",\"phone\":\"%s\",\"cpf\":\"%s\",\"email\":\"%s\",\"birth_date\":\"1990-05-20\",\"password\":\"%s\"}"
+        return "{\"full_name\":\"%s\",\"phone\":\"%s\",\"cpf\":\"%s\",\"email\":\"%s\",\"birth_date\":\"1990-05-20\",\"password\":\"%s\",\"accepted_terms\":true}"
                 .formatted(name, phone, randomCpf(), randomEmail(), password);
     }
 

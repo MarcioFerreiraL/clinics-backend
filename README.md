@@ -11,7 +11,7 @@ API REST do **Clinics**, aplicativo que compara preços de exames e consultas em
 
 ## O problema
 
-Em cidades pequenas, descobrir quanto cada clínica cobra por um exame exige ligar ou ir de uma em uma. O Clinics reúne os preços, compara lado a lado (com média local, economia, distância e nota) e abre a conversa no WhatsApp da clínica com a mensagem pronta. O app não agenda nem cobra: ele aproxima o paciente da clínica.
+Em cidades pequenas, descobrir quanto cada clínica cobra por um exame exige ligar ou ir de uma em uma. O Clinics reúne os preços, compara lado a lado (com média local e nota) e abre a conversa no WhatsApp da clínica com a mensagem pronta. O app não agenda nem cobra: ele aproxima o paciente da clínica.
 
 ## Tecnologias
 
@@ -31,11 +31,12 @@ Um pacote por funcionalidade, cada um com um **controller** (rotas, validação 
 
 | Pacote | Responsabilidade |
 |---|---|
-| `user` | Cadastro, login, perfil, foto e senha |
-| `catalog` | Busca e comparação de preços, detalhes, contato pelo WhatsApp, em alta, clínicas e bairros |
-| `engagement` | Favoritos, economia e avaliações |
-| `clinicadmin` | Painel do gestor da clínica |
-| `common` | Erros (RFC 9457), JWT e regras de acesso, paginação, site/PWA, avatares e Swagger |
+| `user` | Cadastro (com aceite LGPD), login, perfil, foto, senha, recuperar senha, exportar dados e excluir conta |
+| `catalog` | Busca e comparação de preços, detalhes, histórico de preço, link do WhatsApp, clínicas e bairros |
+| `engagement` | Favoritos e avaliações |
+| `access` | RBAC: cargos, permissões, contas internas e auditoria |
+| `clinicadmin` | Dados da clínica, painel e ofertas de exame da equipe |
+| `common` | Erros (RFC 9457), JWT e regras de acesso, paginação, avatares e Swagger |
 
 Detalhes em [`docs/06-arquitetura-e-classes.md`](docs/06-arquitetura-e-classes.md).
 
@@ -83,25 +84,27 @@ Base: `/api/v1`. Acesso: 🌐 público, 🔓 token opcional, 🔒 exige token. E
 
 | UC | Caso de uso | Endpoint | Acesso |
 |---|---|---|---|
-| UC01 | Cadastrar conta | `POST /auth/register` | 🌐 |
+| UC01 | Cadastrar conta (aceite dos termos LGPD) | `POST /auth/register` | 🌐 |
 | UC02 | Autenticar | `POST /auth/login` | 🌐 |
 | UC03 | Buscar e comparar exames | `GET /exams/search` | 🌐 |
 | UC04 | Ver detalhes do exame | `GET /exams/{id}` | 🌐 |
 | UC05 | Ver perfil da clínica | `GET /clinics/{id}` | 🌐 |
-| UC06 | Ver exames em alta | `GET /exam-types/trending` | 🌐 |
-| UC07 | Contatar por WhatsApp | `POST /exams/{id}/contacts` | 🔓 |
-| UC08 | Ver economia | `GET /me/savings` | 🔒 |
+| UC07 | Contatar por WhatsApp (conta o clique) | `POST /exams/{id}/contacts` | 🔓 |
+| UC08 | Ver histórico de preço | `GET /exams/{id}/price-history` | 🌐 |
 | UC09 | Favoritar exames | `GET /me/favorites`, `PUT` e `DELETE /me/favorites/{examTypeId}` | 🔒 |
 | UC10 | Avaliar clínica | `GET /clinics/{id}/reviews`, `PUT` e `GET /clinics/{id}/reviews/me` | 🌐 / 🔒 |
 | UC11 | Gerenciar perfil | `GET` e `PUT /me`, `PUT /me/avatar` | 🔒 |
 | UC12 | Alterar senha | `PUT /me/password` | 🔒 |
-| — | Painel da clínica | `GET /clinic/me/dashboard` | 🔒 gerente |
-| — | Gerenciar exames | `GET/POST /clinic/me/exams`, `PUT/DELETE /clinic/me/exams/{id}` | 🔒 gerente |
-| — | Catálogo de exames | `GET /clinic/me/exam-catalog` | 🔒 gerente |
+| UC14 | Recuperar senha | `POST /auth/forgot-password`, `POST /auth/reset-password` | 🌐 |
+| UC15 | Exportar meus dados (LGPD) | `GET /me/data` | 🔒 |
+| UC16 | Excluir conta (LGPD) | `DELETE /me` | 🔒 |
+| UC17 | Gerir clínica e ofertas | `GET`/`PUT /clinic/me`, `GET /clinic/me/dashboard`, `GET /clinic/me/exam-catalog`, `GET`/`POST /clinic/me/exams`, `PUT`/`DELETE /clinic/me/exams/{id}` | 🔒 conforme permissão |
+| UC18 | Contas, cargos e permissões (RBAC) | `GET /me/access`, `/admin/accounts`, `/admin/positions`, `POST /admin/clinics` | 🔒 conforme permissão |
+| UC05 | Buscar clínicas e listar bairros | `GET /clinics/search`, `GET /neighborhoods` | 🌐 |
 
 ## Banco de dados
 
-Onze tabelas de domínio, versionadas em `src/main/resources/db/migration`: `users`, `clinics`, `clinic_operating_hours`, `exam_types`, `exam_type_aliases`, `exams`, `favorites`, `reviews`, `price_history`, `contact_events` e `exam_view_events`. O diagrama entidade-relacionamento, o dicionário de dados e as decisões de modelagem estão em [`docs/05-modelo-de-dados.md`](docs/05-modelo-de-dados.md).
+Treze tabelas de domínio, versionadas em `src/main/resources/db/migration`: `users`, `clinics`, `clinic_operating_hours`, `exam_types`, `exams`, `favorites`, `reviews`, `price_history`, `contact_events`, `exam_view_events`, `password_reset_tokens`, `consents` e `data_requests`. O diagrama entidade-relacionamento, o dicionário de dados e as decisões de modelagem estão em [`docs/05-modelo-de-dados.md`](docs/05-modelo-de-dados.md).
 
 ```mermaid
 erDiagram
@@ -116,7 +119,6 @@ erDiagram
     exams ||--o{ price_history : tem
     exams ||--o{ contact_events : motiva
     exams ||--o{ exam_view_events : recebe
-    exam_types ||--o{ exam_type_aliases : apelidos
 ```
 
 ## Documentação
@@ -125,12 +127,15 @@ erDiagram
 |---|---|
 | [`01-requisitos.md`](docs/01-requisitos.md) | Requisitos funcionais e não funcionais |
 | [`02-historias-de-usuario.md`](docs/02-historias-de-usuario.md) | Histórias de usuário com critérios de aceite |
-| [`03-regras-de-negocio.md`](docs/03-regras-de-negocio.md) | Regras de negócio numeradas (RN01 a RN36) |
+| [`03-regras-de-negocio.md`](docs/03-regras-de-negocio.md) | Regras de negócio numeradas (RN01 a RN45) |
 | [`04-casos-de-uso.md`](docs/04-casos-de-uso.md) | Diagrama e especificação dos casos de uso |
 | [`05-modelo-de-dados.md`](docs/05-modelo-de-dados.md) | MER, dicionário de dados e migrações |
 | [`06-arquitetura-e-classes.md`](docs/06-arquitetura-e-classes.md) | Arquitetura em camadas e diagramas de classes |
 | [`07-referencia-da-api.md`](docs/07-referencia-da-api.md) | Endpoints com exemplos reais e catálogo de erros |
 | [`08-diagramas-de-sequencia.md`](docs/08-diagramas-de-sequencia.md) | Fluxos principais de ponta a ponta |
+| [`09-deploy-e-pipeline.md`](docs/09-deploy-e-pipeline.md) | Deploy e pipeline |
+| [`10-testes-e-rastreabilidade.md`](docs/10-testes-e-rastreabilidade.md) | Testes e rastreabilidade |
+| [`11-testes-de-carga.md`](docs/11-testes-de-carga.md) | Testes de carga |
 
 ## Convenções do projeto
 
@@ -139,10 +144,11 @@ erDiagram
 - Commits no padrão Conventional Commits, em português, curtos e objetivos.
 - Regras de negócio com identificador (`RN..`) para rastrear documento, código e teste.
 
-## Status
+## Controle de acesso
 
-**Entrega 2:** os casos de uso do paciente estão implementados e testados.
+Contas internas (equipe da clínica e administrador) têm um cargo com permissões `recurso.ação`, conferidas no banco a cada requisição. O cadastro público cria apenas pacientes.
 
-**Gestão da clínica:** painel com contagens dos últimos 30 dias e cadastro/edição/desativação de ofertas estão implementados para contas `CLINIC_MANAGER`. A conta deve ser vinculada manualmente a uma clínica por `clinics.owner_user_id`; o cadastro público continua criando apenas pacientes.
+## Observações para a avaliação
 
-**Evoluções planejadas:** recuperar senha, histórico de buscas, consentimento LGPD, exportar e excluir dados e refresh token.
+- **Recuperar senha:** ainda não há envio por SMS ou e-mail. O código de 6 dígitos aparece no **log do servidor** (uso de demonstração e desenvolvimento).
+- **LGPD:** o cadastro exige o aceite dos termos (tabela `consents`); o titular exporta os dados (`GET /me/data`) e exclui a conta (`DELETE /me`); cada pedido fica em `data_requests`.

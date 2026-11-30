@@ -37,7 +37,7 @@ class FavoritesIntegrationTest {
     }
 
     @Test
-    void favoritedExamAppearsWithItsLowestCurrentPrice() throws Exception {
+    void favoritedExamAppearsInTheList() throws Exception {
         TestUser user = TestUsers.register(mvc, mapper);
         UUID hemograma = type("Hemograma Completo");
 
@@ -50,8 +50,7 @@ class FavoritesIntegrationTest {
                 .andExpect(jsonPath("$.data[0].exam_type_id").value(hemograma.toString()))
                 .andExpect(jsonPath("$.data[0].name").value("Hemograma Completo"))
                 .andExpect(jsonPath("$.data[0].category").value("Sangue"))
-                .andExpect(jsonPath("$.data[0].min_price").value(18.00))
-                .andExpect(jsonPath("$.data[0].offers_count").value(3));
+                .andExpect(jsonPath("$.data[0].min_price").doesNotExist());
     }
 
     @Test

@@ -8,21 +8,26 @@ O Mermaid não tem diagrama UML de casos de uso nativo. Usamos um `flowchart` co
 flowchart LR
     V(["👤 Visitante"])
     P(["🧑 Paciente"])
+    G(["🏥 Gestor / Atendente / Admin"])
 
-    subgraph SIS["Sistema Clinics (visão do paciente)"]
+    subgraph SIS["Sistema Clinics"]
         direction TB
-        UC01(["UC01 Cadastrar conta"])
+        UC01(["UC01 Cadastrar conta (com aceite LGPD)"])
         UC02(["UC02 Autenticar"])
         UC03(["UC03 Buscar e comparar exames"])
         UC04(["UC04 Ver detalhes do exame"])
         UC05(["UC05 Ver perfil da clínica"])
-        UC06(["UC06 Ver exames em alta"])
         UC07(["UC07 Contatar clínica por WhatsApp"])
-        UC08(["UC08 Ver economia"])
+        UC08(["UC08 Ver histórico de preço"])
         UC09(["UC09 Favoritar exames"])
         UC10(["UC10 Avaliar clínica"])
         UC11(["UC11 Gerenciar perfil"])
         UC12(["UC12 Alterar senha"])
+        UC14(["UC14 Recuperar senha"])
+        UC15(["UC15 Exportar meus dados"])
+        UC16(["UC16 Excluir conta"])
+        UC17(["UC17 Gerir clínica e ofertas"])
+        UC18(["UC18 Gerir contas e permissões (RBAC)"])
     end
 
     V --> UC01
@@ -30,100 +35,100 @@ flowchart LR
     V --> UC03
     V --> UC04
     V --> UC05
-    V --> UC06
     V --> UC07
-    P --> UC08
+    V --> UC08
+    V --> UC14
     P --> UC09
     P --> UC10
     P --> UC11
     P --> UC12
+    P --> UC15
+    P --> UC16
     P -. "é um" .-> V
+    G --> UC17
+    G --> UC18
 
     UC09 -. "«include»" .-> UC02
     UC10 -. "«include»" .-> UC02
     UC11 -. "«include»" .-> UC02
     UC12 -. "«include»" .-> UC02
-    UC08 -. "«include»" .-> UC02
+    UC15 -. "«include»" .-> UC02
+    UC16 -. "«include»" .-> UC02
+    UC17 -. "«include»" .-> UC02
+    UC18 -. "«include»" .-> UC02
     UC04 -. "«extend»" .-> UC03
     UC07 -. "«extend»" .-> UC04
+    UC08 -. "«extend»" .-> UC04
     UC05 -. "«extend»" .-> UC04
 ```
 
-*Leitura:* o paciente é um visitante que se autenticou, por isso herda tudo que o visitante faz. Os casos de uso que exigem identidade incluem UC02.
+*Leitura:* o paciente é um visitante que se autenticou, por isso herda tudo que o visitante faz. Os casos de uso que exigem identidade incluem UC02. Os atores internos (UC17 e UC18) agem conforme as permissões do cargo. A entrada por biometria é um recurso do app e não tem caso de uso próprio no back-end.
 
-## 2. Casos de uso previstos para a Entrega 3
+**Removidos nesta entrega:** ver exames em alta, ver economia (e o selo "Melhor preço"), distância até a clínica e o registro de contato com economia congelada.
 
-```mermaid
-flowchart LR
-    P(["🧑 Paciente"])
-    subgraph E3["Entrega 3"]
-        direction TB
-        UC13(["UC13 Recuperar senha"])
-        UC14(["UC14 Consultar histórico de buscas"])
-        UC15(["UC15 Aceitar termos LGPD"])
-        UC16(["UC16 Exportar meus dados"])
-        UC17(["UC17 Excluir conta"])
-        UC18(["UC18 Renovar sessão"])
-    end
-    P --> UC13
-    P --> UC14
-    P --> UC15
-    P --> UC16
-    P --> UC17
-    P --> UC18
-```
-
-## 3. Estado de implementação
+## 2. Estado de implementação
 
 | UC | Caso de uso | Back-end | Testes de integração |
 |---|---|---|---|
-| UC01 | Cadastrar conta | ✅ | `AuthIntegrationTest` |
+| UC01 | Cadastrar conta (com aceite LGPD) | ✅ | `AuthIntegrationTest` |
 | UC02 | Autenticar | ✅ | `AuthIntegrationTest` |
 | UC03 | Buscar e comparar exames | ✅ | `SearchExamsIntegrationTest` |
 | UC04 | Ver detalhes do exame | ✅ | `ExamAndClinicDetailsIntegrationTest` |
 | UC05 | Ver perfil da clínica | ✅ | `ExamAndClinicDetailsIntegrationTest` |
-| UC06 | Ver exames em alta | ✅ | `ContactAndTrendingIntegrationTest` |
-| UC07 | Contatar clínica por WhatsApp | ✅ | `ContactAndTrendingIntegrationTest` |
-| UC08 | Ver economia | ✅ | `SavingsIntegrationTest` |
+| UC07 | Contatar clínica por WhatsApp | ✅ | `ContactLinkIntegrationTest` |
+| UC08 | Ver histórico de preço | ✅ | `PriceHistoryIntegrationTest` |
 | UC09 | Favoritar exames | ✅ | `FavoritesIntegrationTest` |
 | UC10 | Avaliar clínica | ✅ | `ReviewsIntegrationTest` |
 | UC11 | Gerenciar perfil | ✅ | `ProfileIntegrationTest` |
 | UC12 | Alterar senha | ✅ | `ProfileIntegrationTest` |
+| UC14 | Recuperar senha | ✅ | `PasswordResetIntegrationTest` |
+| UC15 | Exportar meus dados | ✅ | `AccountDataIntegrationTest` |
+| UC16 | Excluir conta | ✅ | `AccountDataIntegrationTest` |
+| UC17 | Gerir clínica e ofertas | ✅ | `ClinicManagementIntegrationTest` |
+| UC18 | Gerir contas e permissões | ✅ | `RbacIntegrationTest` |
 
-Os 12 casos de uso da Entrega 2 estão implementados no back-end. Os exemplos de requisição e resposta de cada endpoint estão em [`07-referencia-da-api.md`](07-referencia-da-api.md) e os fluxos internos em [`08-diagramas-de-sequencia.md`](08-diagramas-de-sequencia.md).
+Os exemplos de requisição e resposta de cada endpoint estão em [`07-referencia-da-api.md`](07-referencia-da-api.md) e os fluxos internos em [`08-diagramas-de-sequencia.md`](08-diagramas-de-sequencia.md).
 
-## 4. Especificação resumida
+## 3. Especificação resumida
 
 | UC | Nome | Ator | Pré-condição | Fluxo principal | Fluxos alternativos | Regras | Endpoint |
 |---|---|---|---|---|---|---|---|
-| UC01 | Cadastrar conta | Visitante | Telefone não cadastrado | Informa nome, telefone, CPF, e-mail, nascimento e senha → valida → cria `PATIENT` → devolve token | Telefone, CPF ou e-mail duplicado (409); dados inválidos (400) | RN01–RN05, RN37 | `POST /api/v1/auth/register` |
-| UC02 | Autenticar | Visitante | Conta existente | Informa telefone e senha → valida → devolve JWT | Credenciais inválidas (401) | RN06, RN07 | `POST /api/v1/auth/login` |
-| UC03 | Buscar e comparar exames | Visitante | – | Informa termo, categoria e ordenação → recebe página de ofertas com média, economia e distância | Sem resultados (lista vazia); `distance` sem `lat/lng` (400) | RN12, RN14–RN21 | `GET /api/v1/exams/search` |
-| UC04 | Ver detalhes do exame | Visitante | Oferta existe e está disponível | Seleciona oferta → recebe dados da oferta e da clínica | Oferta inexistente (404) | RN22 | `GET /api/v1/exams/{id}` |
-| UC05 | Ver perfil da clínica | Visitante | Clínica existe | Seleciona clínica → recebe perfil, horários e ofertas | Clínica inexistente (404) | RN22 | `GET /api/v1/clinics/{id}` |
-| UC06 | Ver exames em alta | Visitante | – | Abre a home → recebe o ranking da semana | Poucos dados → completa por menor preço | RN30 | `GET /api/v1/exam-types/trending` |
-| UC07 | Contatar clínica por WhatsApp | Visitante | Oferta disponível | Toca no botão → registra contato → recebe o link | Oferta inexistente (404) | RN28, RN29 | `POST /api/v1/exams/{id}/contacts` |
-| UC08 | Ver economia | Paciente | Autenticado | Abre perfil → recebe o total economizado | – | RN31 | `GET /api/v1/me/savings` |
-| UC09 | Favoritar exames | Paciente | Autenticado | Favorita um tipo de exame; pode listar e remover | Já favoritado (idempotente) | RN23 | `PUT/DELETE /api/v1/me/favorites/{examTypeId}`, `GET /api/v1/me/favorites` |
-| UC10 | Avaliar clínica | Paciente | Autenticado | Envia nota e comentário → salva → recalcula a média | Nota inválida (400); reavaliação substitui (200) | RN25–RN27 | `PUT /api/v1/clinics/{id}/reviews/me`, `GET /api/v1/clinics/{id}/reviews/me`, `GET /api/v1/clinics/{id}/reviews` |
-| UC11 | Gerenciar perfil | Paciente | Autenticado | Consulta e edita dados; envia foto | Dados inválidos (400) | RN32–RN36 | `GET/PUT /api/v1/me`, `PUT /api/v1/me/avatar` |
-| UC12 | Alterar senha | Paciente | Autenticado | Informa senha atual e nova → troca | Senha atual errada (400) | RN03, RN08 | `PUT /api/v1/me/password` |
-
-## 5. Matriz de rastreabilidade
-
-| Caso de uso | Requisitos | Histórias | Regras |
-|---|---|---|---|
 | UC01 | RF01 | HU01 | RN01–RN05 |
 | UC02 | RF02 | HU02 | RN06–RN07 |
-| UC03 | RF03, RF04, RF14 | HU03, HU04, HU14 | RN12, RN14–RN21 |
+| UC03 | Buscar e comparar exames | Visitante | – | Informa termo, categoria e ordenação → recebe página de ofertas com a média de preço | Sem resultados (lista vazia) | RN12, RN14, RN16, RN17, RN20, RN21 | `GET /api/v1/exams/search` |
 | UC04 | RF05 | HU05 | RN22 |
 | UC05 | RF06 | HU06 | RN22 |
-| UC06 | RF07 | HU07 | RN30 |
-| UC07 | RF10, RF17 | HU08, HU17 | RN28–RN29 |
-| UC08 | RF11 | HU09 | RN31 |
+| UC07 | Contatar clínica por WhatsApp | Visitante | Oferta disponível | Toca no botão → conta o clique → recebe o link | Oferta inexistente (404) | RN28, RN29 | `POST /api/v1/exams/{id}/contacts` |
+| UC08 | Ver histórico de preço | Visitante | Oferta existe | Abre o detalhe → recebe as últimas mudanças de preço | Oferta inexistente (404) | RN45 | `GET /api/v1/exams/{id}/price-history` |
 | UC09 | RF08, RF13, RF17 | HU10, HU17 | RN23 |
 | UC10 | RF09 | HU11 | RN25–RN27 |
 | UC11 | RF12, RF16 | HU12, HU16 | RN32–RN36 |
 | UC12 | RF12 | HU13 | RN03, RN08 |
+| UC14 | Recuperar senha | Visitante | Conta existente | Informa o celular → recebe código (log do servidor) → informa código e nova senha | Código inválido ou expirado (400) | RN41, RN42 | `POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password` |
+| UC15 | Exportar meus dados | Paciente | Autenticado | Pede os dados → recebe perfil, consentimentos, favoritos, avaliações e contatos | – | RN44 | `GET /api/v1/me/data` |
+| UC16 | Excluir conta | Paciente | Autenticado | Informa a senha → conta e dados dependentes são apagados | Senha errada (400); conta não paciente (400) | RN43, RN44 | `DELETE /api/v1/me` |
+| UC17 | Gerir clínica e ofertas | Gerente / Admin | Cargo com permissão | Consulta painel, cadastra, edita e desativa ofertas da clínica | Fora do escopo da clínica (404); sem permissão (403) | RBAC | `GET/POST/PUT/DELETE /api/v1/clinic/me/...` |
+| UC18 | Gerir contas e permissões | Admin | Permissão `conta.gerenciar` | Lista contas, troca cargo, concede ou retira permissões | Sem permissão (403) | RBAC | `GET/PUT /api/v1/admin/...` |
 
-> O reconhecimento por voz (HU15, RF15) é um recurso do app que alimenta o UC03 e não exige endpoint próprio.
+## 4. Matriz de rastreabilidade
+
+| Caso de uso | Requisitos | Histórias | Regras |
+|---|---|---|---|
+| UC01 | RF01, RF20 | HU01, HU20 | RN01–RN05, RN40 |
+| UC02 | RF02 | HU02 | RN06–RN07 |
+| UC03 | RF03, RF04 | HU03, HU04 | RN12, RN14, RN16–RN17, RN20–RN21 |
+| UC04 | RF05 | HU05 | RN22 |
+| UC05 | RF06 | HU06 | RN22 |
+| UC07 | RF10 | HU08 | RN28–RN29 |
+| UC08 | RF13, RF24 | HU25 | RN45 |
+| UC09 | RF08 | HU10 | RN23 |
+| UC10 | RF09 | HU11 | RN25–RN27 |
+| UC11 | RF12, RF16 | HU12, HU16 | RN32–RN36 |
+| UC12 | RF12 | HU13 | RN03, RN08 |
+| UC14 | RF18 | HU18 | RN41–RN42 |
+| UC15 | RF20 | HU20 | RN44 |
+| UC16 | RF20 | HU20 | RN43–RN44 |
+| UC17 | RF21 | — | RBAC |
+| UC18 | RF21 | — | RBAC |
+
+> O reconhecimento por voz (HU15, RF15) e a biometria (HU22, RF23) são recursos do app e não exigem endpoint próprio.

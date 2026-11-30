@@ -16,6 +16,7 @@ import br.com.clinics.catalog.ExamRepository;
 import br.com.clinics.catalog.ExamTypeRepository;
 import br.com.clinics.catalog.ExamViewEventRepository;
 import br.com.clinics.common.ApiException;
+import br.com.clinics.user.UserService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class ClinicAdminService {
 
     record Dashboard(String clinicName, long activeExams, long examViews, long whatsappClicks, int periodDays) {
+    }
+
+    record ClinicProfile(UUID id, String name, String description, String address, String neighborhood,
+            String phoneNumber, String whatsappNumber) {
+    }
+
+    /** Dados editáveis da clínica vindos do formulário. */
+    record ProfileData(String name, String description, String address, String neighborhood, String phoneNumber,
+            String whatsappNumber) {
     }
 
     record ExamTypeItem(UUID id, String name, String category, String description) {
@@ -59,6 +69,29 @@ public class ClinicAdminService {
         this.views = views;
         this.clock = clock;
         this.access = access;
+    }
+
+    @Transactional(readOnly = true)
+    public ClinicProfile profile(UUID userId) {
+        access.require(userId, "clinica.ver");
+        return profileOf(clinic(userId));
+    }
+
+    /** Edita nome, descrição, endereço, bairro e contatos da clínica da conta (clinica.editar). */
+    @Transactional
+    public ClinicProfile updateProfile(UUID userId, ProfileData data) {
+        access.require(userId, "clinica.editar");
+        Clinic clinic = clinic(userId);
+        String whatsapp = UserService.parsePhone(data.whatsappNumber());
+        String phone = data.phoneNumber() == null ? null : UserService.parsePhone(data.phoneNumber());
+        clinic.updateProfile(data.name(), data.description(), data.address(), data.neighborhood(), phone, whatsapp,
+                clock.instant());
+        return profileOf(clinics.saveAndFlush(clinic));
+    }
+
+    private static ClinicProfile profileOf(Clinic c) {
+        return new ClinicProfile(c.id(), c.name(), c.description(), c.address(), c.neighborhood(), c.phoneNumber(),
+                c.whatsappNumber());
     }
 
     /** Indicadores dos últimos 30 dias. */

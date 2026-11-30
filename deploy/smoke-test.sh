@@ -13,7 +13,7 @@ check() { # descrição, comando que deve sair com 0
 echo "Smoke test em $BASE"
 check "saúde da aplicação (UP)"                     "curl -fsS -m 10 '$BASE/actuator/health' | grep -q UP"
 check "busca pública devolve exames"                "curl -fsS -m 10 '$BASE/api/v1/exams/search?size=1' | grep -q '\"total\"'"
-check "busca por nome popular (colesterol)"         "curl -fsS -m 10 '$BASE/api/v1/exams/search?query=colesterol' | grep -q 'Lipidograma'"
+check "busca pelo nome do exame (lipidograma)"      "curl -fsS -m 10 '$BASE/api/v1/exams/search?query=lipidograma' | grep -q 'Lipidograma'"
 check "lista de bairros (RN38)"                     "curl -fsS -m 10 '$BASE/api/v1/neighborhoods' | grep -q 'Centro'"
 check "exames em alta (RN30)"                       "curl -fsS -m 10 '$BASE/api/v1/exam-types/trending' | grep -q 'min_price'"
 check "rota protegida exige token (RN24 → 401)"     "[ \"\$(curl -s -m 10 -o /dev/null -w '%{http_code}' '$BASE/api/v1/me')\" = 401 ]"

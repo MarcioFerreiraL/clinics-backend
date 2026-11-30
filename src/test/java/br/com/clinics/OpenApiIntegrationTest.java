@@ -7,7 +7,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -33,7 +32,6 @@ class OpenApiIntegrationTest {
                 .andExpect(jsonPath("$.paths['/api/v1/exams/search'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/exams/{id}'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/exams/{id}/contacts'].post").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/exam-types/trending'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/clinics/{id}'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/clinics/{clinicId}/reviews'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/clinics/{clinicId}/reviews/me'].put").exists())
@@ -42,8 +40,7 @@ class OpenApiIntegrationTest {
                 .andExpect(jsonPath("$.paths['/api/v1/me/avatar'].put").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/me/password'].put").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/me/favorites'].get").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/me/favorites/{examTypeId}'].put").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/me/savings'].get").exists());
+                .andExpect(jsonPath("$.paths['/api/v1/me/favorites/{examTypeId}'].put").exists());
     }
 
     @Test
@@ -54,8 +51,7 @@ class OpenApiIntegrationTest {
                 .andExpect(jsonPath("$.components.schemas.AuthResponse.properties.token_type").exists())
                 .andExpect(jsonPath("$.components.schemas.ClinicProfileResponse.properties.is_verified").exists())
                 .andExpect(jsonPath("$.components.schemas.ClinicProfileResponse.properties.exams_count").exists())
-                .andExpect(jsonPath("$.components.schemas.FavoriteItem.properties.exam_type_id").exists())
-                .andExpect(jsonPath("$.components.schemas.SavingsResponse.properties.total_savings").exists());
+                .andExpect(jsonPath("$.components.schemas.FavoriteItem.properties.exam_type_id").exists());
     }
 
     @Test
@@ -71,44 +67,10 @@ class OpenApiIntegrationTest {
     }
 
     @Test
-    void rootForwardsToTheDownloadPage() throws Exception {
-        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(forwardedUrl("index.html"));
-    }
-
-    @Test
-    void downloadPageLinksToTheApkThePwaAndTheDocs() throws Exception {
-        String html = new String(new org.springframework.core.io.ClassPathResource("static/index.html")
-                .getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-        org.assertj.core.api.Assertions.assertThat(html)
-                .contains("Baixar APK", "/download/clinics.apk", "href=\"/app/\"", "href=\"/docs\"",
-                        "MárcioDev");
-    }
-
-    @Test
     void docsRedirectsToTheInteractiveDocumentation() throws Exception {
         mvc.perform(get("/docs"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(header().string("Location", org.hamcrest.Matchers.endsWith("/swagger-ui/index.html")));
-    }
-
-    @Test
-    void appPathRedirectsToTheTrailingSlashVersion() throws Exception {
-        mvc.perform(get("/app"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(header().string("Location", org.hamcrest.Matchers.endsWith("/app/")));
-    }
-
-    @Test
-    void sitePublicAssetsDoNotRequireAuthentication() throws Exception {
-        mvc.perform(get("/logo.png")).andExpect(status().isOk());
-        mvc.perform(get("/favicon.png")).andExpect(status().isOk());
-        mvc.perform(get("/qr-android.svg")).andExpect(status().isOk());
-        mvc.perform(get("/qr-app.svg")).andExpect(status().isOk());
-    }
-
-    @Test
-    void rootIsNotListedInTheContract() throws Exception {
-        mvc.perform(get("/v3/api-docs")).andExpect(jsonPath("$.paths['/']").doesNotExist());
     }
 
     @Test

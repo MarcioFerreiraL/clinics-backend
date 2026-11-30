@@ -7,8 +7,11 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import br.com.clinics.catalog.Clinic;
 import br.com.clinics.catalog.ClinicRepository;
 import br.com.clinics.common.ApiException;
+import br.com.clinics.user.User;
+import br.com.clinics.user.UserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,15 +29,18 @@ public class AccessService {
     private final PermissionRepository permissions;
     private final AuditLogRepository audit;
     private final ClinicRepository clinics;
+    private final UserService users;
     private final Clock clock;
 
     public AccessService(InternalUserRepository internalUsers, PositionRepository positions,
-            PermissionRepository permissions, AuditLogRepository audit, ClinicRepository clinics, Clock clock) {
+            PermissionRepository permissions, AuditLogRepository audit, ClinicRepository clinics, UserService users,
+            Clock clock) {
         this.internalUsers = internalUsers;
         this.positions = positions;
         this.permissions = permissions;
         this.audit = audit;
         this.clinics = clinics;
+        this.users = users;
         this.clock = clock;
     }
 
@@ -105,6 +111,50 @@ public class AccessService {
         internalUsers.save(target);
         internalUsers.updateRole(targetUserId, admin ? "ADMIN" : "CLINIC_MANAGER");
         audit.save(new AuditLog(actorId, "position_change", positionId, null, targetUserId, clock.instant()));
+    }
+
+    public record NewClinic(String name, String description, String address, String neighborhood,
+            String whatsappNumber, String phoneNumber) {
+    }
+
+    public record NewManager(String fullName, String phone, String email, String password, UUID positionId) {
+    }
+
+    public record Provisioned(UUID clinicId, UUID managerId) {
+    }
+
+    /**
+     * Cadastra a clínica e a conta do gestor (login por telefone e senha provisória) de uma vez: se qualquer parte
+     * falhar, nada é gravado. O cargo precisa ser de clínica; as permissões vêm dele.
+     */
+    @Transactional
+    public Provisioned createClinicWithManager(UUID actorId, NewClinic clinic, NewManager manager) {
+        require(actorId, "conta.gerenciar");
+        Position position = positions.findById(manager.positionId())
+                .orElseThrow(() -> ApiException.notFound("POSITION_NOT_FOUND", "Cargo não encontrado."));
+        if (position.visibilityScope().equals("all")) {
+            throw ApiException.badRequest("INVALID_POSITION", "Escolha um cargo de clínica (Gestor ou Atendente).");
+        }
+        if (clinic.name() == null || clinic.name().isBlank()) {
+            throw ApiException.badRequest("INVALID_CLINIC_NAME", "Informe o nome da clínica.");
+        }
+        if (clinic.address() == null || clinic.address().isBlank()) {
+            throw ApiException.badRequest("INVALID_CLINIC_ADDRESS", "Informe o endereço da clínica.");
+        }
+        String whatsapp = UserService.parsePhone(clinic.whatsappNumber());
+        String phone = clinic.phoneNumber() == null || clinic.phoneNumber().isBlank() ? null
+                : UserService.parsePhone(clinic.phoneNumber());
+        User account = users.createStaffAccount(manager.fullName(), manager.phone(), manager.email(), manager.password());
+        Clinic created = clinics.saveAndFlush(Clinic.create(clinic.name().strip(), blankToNull(clinic.description()),
+                clinic.address().strip(), blankToNull(clinic.neighborhood()), whatsapp, phone, clock.instant()));
+        internalUsers.saveAndFlush(new InternalUser(account.id(), position.id(), created.id()));
+        internalUsers.updateRole(account.id(), "CLINIC_MANAGER");
+        audit.save(new AuditLog(actorId, "position_change", position.id(), null, account.id(), clock.instant()));
+        return new Provisioned(created.id(), account.id());
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     public record PositionView(UUID id, String name, String visibilityScope, List<String> permissions) {
