@@ -10,7 +10,7 @@ flowchart LR
     C --> S["Service<br/>(regras de negócio)"]
     S --> R["Repository<br/>(Spring Data JPA)"]
     R --> DB[("PostgreSQL")]
-    C -.-> COMMON["common<br/>(erros, JWT, paginação, site)"]
+    C -.-> COMMON["common<br/>(erros, JWT, paginação)"]
     S -.-> COMMON
 ```
 
@@ -20,7 +20,7 @@ flowchart LR
 br.com.clinics
 ├── ClinicsBackendApplication.java
 ├── common/        ApiException, ErrorHandler (RFC 9457), Page, SecurityConfig (JWT e regras de acesso),
-│                  WebConfig (site, PWA, avatares, APK e relógio), OpenApiConfig (Swagger em snake_case)
+│                  WebConfig (docs, avatares e relógio), OpenApiConfig (Swagger em snake_case)
 ├── user/          UserController, UserService       cadastro (com aceite LGPD), login, perfil, foto e senha
 │                  PasswordResetService              recuperar senha (código de uso único)
 │                  AccountDataService                LGPD: exportar dados e excluir conta
@@ -51,7 +51,7 @@ Cada pacote se lê de cima para baixo: o controller mostra as rotas e o formato 
 | `EngagementController` | `PUT/DELETE /me/favorites/{examTypeId}`, `GET /me/favorites`, `GET /clinics/{id}/reviews`, `GET/PUT /clinics/{id}/reviews/me` | UC09, UC10 |
 | `AccessController` | `GET /me/access`, `GET /admin/accounts`, `PUT /admin/accounts/{id}/position`, `GET /admin/positions`, `PUT/DELETE /admin/positions/{id}/permissions/{permissionId}` | UC18 |
 | `ClinicAdminController` | `GET /clinic/me/dashboard`, `GET /clinic/me/exam-catalog`, `GET/POST /clinic/me/exams`, `PUT/DELETE /clinic/me/exams/{id}` | gestão da clínica |
-| `WebConfig` | `/`, `/app/`, `/docs`, `/files/avatars/**`, `/download/clinics.apk` | site e download |
+| `WebConfig` | `/docs`, `/files/avatars/**` | documentação e fotos |
 
 Todas as rotas da API ficam sob `/api/v1`. A referência completa está em `07-referencia-da-api.md`.
 

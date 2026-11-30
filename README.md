@@ -11,7 +11,7 @@ API REST do **Clinics**, aplicativo que compara preços de exames e consultas em
 
 ## O problema
 
-Em cidades pequenas, descobrir quanto cada clínica cobra por um exame exige ligar ou ir de uma em uma. O Clinics reúne os preços, compara lado a lado (com média local, economia, distância e nota) e abre a conversa no WhatsApp da clínica com a mensagem pronta. O app não agenda nem cobra: ele aproxima o paciente da clínica.
+Em cidades pequenas, descobrir quanto cada clínica cobra por um exame exige ligar ou ir de uma em uma. O Clinics reúne os preços, compara lado a lado (com média local e nota) e abre a conversa no WhatsApp da clínica com a mensagem pronta. O app não agenda nem cobra: ele aproxima o paciente da clínica.
 
 ## Tecnologias
 
@@ -35,8 +35,8 @@ Um pacote por funcionalidade, cada um com um **controller** (rotas, validação 
 | `catalog` | Busca e comparação de preços, detalhes, histórico de preço, link do WhatsApp, clínicas e bairros |
 | `engagement` | Favoritos e avaliações |
 | `access` | RBAC: cargos, permissões, contas internas e auditoria |
-| `clinicadmin` | Painel do gestor da clínica |
-| `common` | Erros (RFC 9457), JWT e regras de acesso, paginação, site/PWA, avatares e Swagger |
+| `clinicadmin` | Dados da clínica, painel e ofertas de exame da equipe |
+| `common` | Erros (RFC 9457), JWT e regras de acesso, paginação, avatares e Swagger |
 
 Detalhes em [`docs/06-arquitetura-e-classes.md`](docs/06-arquitetura-e-classes.md).
 
@@ -98,10 +98,9 @@ Base: `/api/v1`. Acesso: 🌐 público, 🔓 token opcional, 🔒 exige token. E
 | UC14 | Recuperar senha | `POST /auth/forgot-password`, `POST /auth/reset-password` | 🌐 |
 | UC15 | Exportar meus dados (LGPD) | `GET /me/data` | 🔒 |
 | UC16 | Excluir conta (LGPD) | `DELETE /me` | 🔒 |
-| UC18 | Cargos e permissões (RBAC) | `GET /me/access`, `GET/PUT /admin/...` | 🔒 |
-| — | Painel da clínica | `GET /clinic/me/dashboard` | 🔒 gerente |
-| — | Gerenciar exames | `GET/POST /clinic/me/exams`, `PUT/DELETE /clinic/me/exams/{id}` | 🔒 gerente |
-| — | Catálogo de exames | `GET /clinic/me/exam-catalog` | 🔒 gerente |
+| UC17 | Gerir clínica e ofertas | `GET`/`PUT /clinic/me`, `GET /clinic/me/dashboard`, `GET /clinic/me/exam-catalog`, `GET`/`POST /clinic/me/exams`, `PUT`/`DELETE /clinic/me/exams/{id}` | 🔒 conforme permissão |
+| UC18 | Contas, cargos e permissões (RBAC) | `GET /me/access`, `/admin/accounts`, `/admin/positions`, `POST /admin/clinics` | 🔒 conforme permissão |
+| UC05 | Buscar clínicas e listar bairros | `GET /clinics/search`, `GET /neighborhoods` | 🌐 |
 
 ## Banco de dados
 
@@ -134,6 +133,9 @@ erDiagram
 | [`06-arquitetura-e-classes.md`](docs/06-arquitetura-e-classes.md) | Arquitetura em camadas e diagramas de classes |
 | [`07-referencia-da-api.md`](docs/07-referencia-da-api.md) | Endpoints com exemplos reais e catálogo de erros |
 | [`08-diagramas-de-sequencia.md`](docs/08-diagramas-de-sequencia.md) | Fluxos principais de ponta a ponta |
+| [`09-deploy-e-pipeline.md`](docs/09-deploy-e-pipeline.md) | Deploy e pipeline |
+| [`10-testes-e-rastreabilidade.md`](docs/10-testes-e-rastreabilidade.md) | Testes e rastreabilidade |
+| [`11-testes-de-carga.md`](docs/11-testes-de-carga.md) | Testes de carga |
 
 ## Convenções do projeto
 
@@ -142,16 +144,11 @@ erDiagram
 - Commits no padrão Conventional Commits, em português, curtos e objetivos.
 - Regras de negócio com identificador (`RN..`) para rastrear documento, código e teste.
 
-## Status
+## Controle de acesso
 
-**Entrega 2:** os casos de uso do paciente estão implementados e testados.
-
-**Gestão da clínica:** painel com contagens dos últimos 30 dias e cadastro/edição/desativação de ofertas estão implementados para contas `CLINIC_MANAGER`. A conta deve ser vinculada manualmente a uma clínica por `clinics.owner_user_id`; o cadastro público continua criando apenas pacientes.
-
-**Evoluções planejadas:** recuperar senha, histórico de buscas, consentimento LGPD, exportar e excluir dados e refresh token.
+Contas internas (equipe da clínica e administrador) têm um cargo com permissões `recurso.ação`, conferidas no banco a cada requisição. O cadastro público cria apenas pacientes.
 
 ## Observações para a avaliação
 
 - **Recuperar senha:** ainda não há envio por SMS ou e-mail. O código de 6 dígitos aparece no **log do servidor** (uso de demonstração e desenvolvimento).
 - **LGPD:** o cadastro exige o aceite dos termos (tabela `consents`); o titular exporta os dados (`GET /me/data`) e exclui a conta (`DELETE /me`); cada pedido fica em `data_requests`.
-- **Removido nesta entrega:** economia, selo "Melhor preço", distância, exames em alta e contato com economia congelada. O clique no WhatsApp continua contado, só para o painel da clínica.

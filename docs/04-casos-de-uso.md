@@ -8,7 +8,7 @@ O Mermaid não tem diagrama UML de casos de uso nativo. Usamos um `flowchart` co
 flowchart LR
     V(["👤 Visitante"])
     P(["🧑 Paciente"])
-    G(["🏥 Gerente / Admin"])
+    G(["🏥 Gestor / Atendente / Admin"])
 
     subgraph SIS["Sistema Clinics"]
         direction TB
@@ -62,7 +62,7 @@ flowchart LR
     UC05 -. "«extend»" .-> UC04
 ```
 
-*Leitura:* o paciente é um visitante que se autenticou, por isso herda tudo que o visitante faz. Os casos de uso que exigem identidade incluem UC02. O ator Gerente/Admin (UC17 e UC18) é a visão interna, mantida pela outra metade da dupla. A entrada por biometria é um recurso do app e não tem caso de uso próprio no back-end.
+*Leitura:* o paciente é um visitante que se autenticou, por isso herda tudo que o visitante faz. Os casos de uso que exigem identidade incluem UC02. Os atores internos (UC17 e UC18) agem conforme as permissões do cargo. A entrada por biometria é um recurso do app e não tem caso de uso próprio no back-end.
 
 **Removidos nesta entrega:** ver exames em alta, ver economia (e o selo "Melhor preço"), distância até a clínica e o registro de contato com economia congelada.
 
