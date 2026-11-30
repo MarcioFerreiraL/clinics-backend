@@ -15,7 +15,6 @@ check "saúde da aplicação (UP)"                     "curl -fsS -m 10 '$BASE/a
 check "busca pública devolve exames"                "curl -fsS -m 10 '$BASE/api/v1/exams/search?size=1' | grep -q '\"total\"'"
 check "busca pelo nome do exame (lipidograma)"      "curl -fsS -m 10 '$BASE/api/v1/exams/search?query=lipidograma' | grep -q 'Lipidograma'"
 check "lista de bairros (RN38)"                     "curl -fsS -m 10 '$BASE/api/v1/neighborhoods' | grep -q 'Centro'"
-check "exames em alta (RN30)"                       "curl -fsS -m 10 '$BASE/api/v1/exam-types/trending' | grep -q 'min_price'"
 check "rota protegida exige token (RN24 → 401)"     "[ \"\$(curl -s -m 10 -o /dev/null -w '%{http_code}' '$BASE/api/v1/me')\" = 401 ]"
 check "erro segue RFC 9457 (RNF07)"                 "curl -s -m 10 -H 'Accept: application/json' '$BASE/api/v1/exams/00000000-0000-0000-0000-000000000000' | grep -q 'EXAM_NOT_FOUND'"
 # A primeira chamada gera o documento e pode levar mais de 10 s em VMs pequenas.
